@@ -1,20 +1,22 @@
 import { ChevronDown, Plus } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { clientKey } from '../lib/clients'
+import { useAllClientExtra } from '../lib/clientNotes'
 import { useTable } from '../lib/table'
 
-/** Nombres de clientes que ya existen (de tus trabajos y propuestas), sin repetir. */
+/** Nombres de clientes que ya existen (de tus trabajos, propuestas y los creados aparte), sin repetir. */
 export function useClientNames(): string[] {
   const projects = useTable<{ id: string; client: string | null }>('projects', { col: 'created_at', asc: false })
   const quotes = useTable<{ id: string; client_name: string | null }>('quotes', { col: 'created_at', asc: false })
+  const extras = useAllClientExtra()
   return useMemo(() => {
     const seen = new Map<string, string>()
-    for (const n of [...projects.rows.map((p) => p.client), ...quotes.rows.map((q) => q.client_name)]) {
+    for (const n of [...projects.rows.map((p) => p.client), ...Object.values(extras).map((e) => e.name), ...quotes.rows.map((q) => q.client_name)]) {
       const name = (n ?? '').trim()
       if (name && !seen.has(clientKey(name))) seen.set(clientKey(name), name)
     }
     return [...seen.values()].sort((a, b) => a.localeCompare(b, 'es'))
-  }, [projects.rows, quotes.rows])
+  }, [projects.rows, quotes.rows, extras])
 }
 
 /** Cliente: un desplegable con los que ya existen. Escribes para filtrar y, si no está, lo creas ahí mismo. */
