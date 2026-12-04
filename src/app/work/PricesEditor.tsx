@@ -70,7 +70,7 @@ export default function PricesEditor() {
     if (usesOnce && !(once > 0)) return setErr('Pon el precio del pago único.')
     if (usesMonthly && !(monthly > 0)) return setErr('Pon el precio de la mensualidad.')
     const v = { name: p.name.trim(), tagline: p.tagline.trim() || null, kind: p.kind, billing: p.billing, once_price: usesOnce ? once : 0, category: p.category.trim() || null, show_price: p.showPrice, setup_fee: usesMonthly ? setup : 0, monthly_fee: usesMonthly ? monthly : 0, price_note: p.note.trim() || null, features: parseFeat(p.features), recommended: p.recommended, published: p.published }
-    if (p.recommended) for (const o of c.pkgs.rows) if (o.recommended && o.id !== p.id) await c.pkgs.update(o.id, { recommended: false })
+    if (p.recommended) for (const o of c.pkgs.rows) if (o.recommended && o.id !== p.id && (o.category?.trim() || '') === (v.category ?? '')) await c.pkgs.update(o.id, { recommended: false })
     if (p.id) await c.pkgs.update(p.id, v); else await c.pkgs.add({ ...v, position: (c.pkgs.rows.at(-1)?.position ?? 0) + 1 })
     setP(null)
   }
