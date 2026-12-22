@@ -17,15 +17,12 @@ export const STATUSES: { id: DeliveryStatus; label: string }[] = [
 ]
 export const statusLabel = (s: DeliveryStatus) => STATUSES.find((x) => x.id === s)!.label
 
-/** Esperando respuesta: ya lo mandaste y aún no te contestan. */
 export const isWaiting = (d: Delivery) => d.status === 'sent' || d.status === 'seen'
 export const isOpen = (d: Delivery) => d.status === 'to_send' || isWaiting(d)
-/** Toca dar seguimiento: sigue esperando y la fecha ya llegó. */
 export const followUpDue = (d: Delivery, today: string) => isWaiting(d) && d.follow_up_date !== null && d.follow_up_date <= today
 export const addDays = (iso: string, n: number) => isoFromNum(dayNum(iso) + n)
 export const daysSince = (iso: string | null, today: string) => (iso ? dayNum(today) - dayNum(iso.slice(0, 10)) : 0)
 
-/** Siguiente paso natural del envío, con el texto del botón. */
 export function nextStep(s: DeliveryStatus): { to: DeliveryStatus; label: string } | null {
   switch (s) {
     case 'to_send': return { to: 'sent', label: 'Ya lo envié' }
@@ -36,7 +33,6 @@ export function nextStep(s: DeliveryStatus): { to: DeliveryStatus; label: string
 }
 
 export type LogKind = { text: string; tone: 'alert' | 'nag' | 'snooze' }
-/** Traduce el tipo guardado por la función `push` ("alert:10", "nag", "snooze"). */
 export function describeLog(kind: string): LogKind {
   if (kind === 'nag') return { text: 'Insistí hasta que lo confirmes', tone: 'nag' }
   if (kind === 'snooze') return { text: 'Pospuesto y vuelto a avisar', tone: 'snooze' }

@@ -1,5 +1,5 @@
 import { motion } from 'motion/react'
-import { ExternalLink, ImagePlus, Plus, Trash2, X } from 'lucide-react'
+import { Check, ExternalLink, ImagePlus, Plus, Trash2, X } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { Link } from 'react-router-dom'
 import { useEffect, useState } from 'react'
@@ -21,7 +21,6 @@ type Props = {
   project: Project | null
   payments: Payment[]
   onClose: () => void
-  /** `stay`: guardar sin cerrar el editor (para ver enseguida los recordatorios de cobro). */
   onSave: (id: string, patch: Partial<Omit<Project, 'id'>>, stay?: boolean) => void
   onDelete: (id: string) => void
   onAddPayment: (v: NewPayment) => Promise<Payment | null> | void
@@ -43,12 +42,10 @@ export default function ProjectEditor({ project, payments, onClose, onSave, onDe
   const [item, setItem] = useState('')
   const [confirm, setConfirm] = useState(false)
   const [err, setErr] = useState('')
-  // nuevo cobro
   const [payAmount, setPayAmount] = useState('')
   const [payDate, setPayDate] = useState(localISO())
   const [paidNow, setPaidNow] = useState(true)
   const [method, setMethod] = useState('')
-  // instalación + mensualidad
   const [setupFee, setSetupFee] = useState('')
   const [monthlyFee, setMonthlyFee] = useState('')
   const [billDay, setBillDay] = useState('')
@@ -57,7 +54,6 @@ export default function ProjectEditor({ project, payments, onClose, onSave, onDe
   const [account, setAccount] = useState('')
   const [tab, setTab] = useState<'datos' | 'cobros' | 'pendientes'>('datos')
   const [mode, setMode] = useState<'single' | 'recurring'>('single')
-  // ahorro conectado: de cada cobro se aparta un porcentaje
   const goalsDb = useTable<Goal>('savings_goals', { col: 'created_at', asc: true })
   const movesDb = useTable<{ id: string; amount: number; source_payment_id?: string | null }>('fin_goal_moves', { col: 'tx_date', asc: false })
   const [rule, setRule] = useState<Rule>(NO_RULE)
@@ -79,14 +75,13 @@ export default function ProjectEditor({ project, payments, onClose, onSave, onDe
   }, [project?.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    const h = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    const h = (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.defaultPrevented) onClose() }
     window.addEventListener('keydown', h)
     return () => window.removeEventListener('keydown', h)
   }, [onClose])
 
   const mine = project ? payments.filter((p) => p.project_id === project.id) : []
   const total = Number(amount) || 0
-  // Lo que falta del monto del trabajo cuenta solo cobros sueltos; la instalación y las mensualidades van aparte
   const pending = Math.max(0, total - mine.filter((p) => p.paid_at && (p.kind ?? 'other') === 'other').reduce((x, p) => x + Number(p.amount), 0))
 
   const submit = (e: React.FormEvent | null, stay = false) => {
@@ -114,7 +109,6 @@ export default function ProjectEditor({ project, payments, onClose, onSave, onDe
     setPayAmount(''); setMethod('')
   }
 
-  // Cobros que toca hacer según lo ya guardado: instalación y mensualidades hasta este mes
   const states = project ? monthlyStates(project, payments, currentMonth()).reverse() : []
   const setupDue = project && Number(project.setup_fee ?? 0) > 0 && !setupPaid(project, payments)
   const afterCollected = async (pay: Payment | null | void, amount: number) => {
@@ -148,7 +142,6 @@ export default function ProjectEditor({ project, payments, onClose, onSave, onDe
     await afterCollected(pay, amount)
   }
 
-  // ¿Cambiaste algo de lo que se cobra y aún no guardas? Entonces la lista de "por cobrar" espera al guardado
   const dirty = project ? (mode === 'recurring') !== hasBilling(project) || (mode === 'single' ? (Number(amount) || 0) !== Number(project.amount) : (Number(setupFee) || 0) !== Number(project.setup_fee ?? 0) || (Number(monthlyFee) || 0) !== Number(project.monthly_fee ?? 0) || (Number(billDay) || 0) !== Number(project.billing_day ?? 0) || mStart !== (project.monthly_start ?? '') || mEnd !== (project.monthly_end ?? '')) : false
   const collected = mine.filter((p) => p.paid_at).reduce((x, p) => x + Number(p.amount), 0)
   const todo = (setupDue ? 1 : 0) + states.filter((x) => !x.paid).length
@@ -157,7 +150,7 @@ export default function ProjectEditor({ project, payments, onClose, onSave, onDe
   return (
     <>
       {project && (
-        <motion.div className="fixed inset-0 z-40 grid items-end justify-items-center md:items-center" style={{ background: 'rgba(5,10,24,.6)' }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }} onMouseDown={onClose}>
+        <motion.div className="fixed inset-0 z-40 grid items-end justify-items-center md:items-center" style={{ background: 'rgba(5,10,24,.6)' }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }} onDoubleClick={(e) => { if (e.target === e.currentTarget) onClose() }}>
           <motion.form role="dialog" aria-modal="true" aria-label="Trabajo" onSubmit={submit} onMouseDown={(e) => e.stopPropagation()}
             className="sheet-max w-full max-w-xl overflow-auto rounded-t-3xl border p-5 md:rounded-3xl"
             style={{ background: 'var(--surface)', borderColor: 'var(--line)', paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))' }}
@@ -214,7 +207,6 @@ export default function ProjectEditor({ project, payments, onClose, onSave, onDe
                     </div>
                   </section>
                 )}
-                {/* 1 · Cómo cobras */}
                 <section aria-labelledby="como">
                   <h3 id="como" className="text-sm font-semibold">1 · ¿Cómo te pagan este trabajo?</h3>
                   <p className="mt-1 rounded-xl px-3 py-2 text-xs" style={{ background: 'var(--marca-suave)', color: 'var(--ink-soft)' }}>Esto es un <strong style={{ color: 'var(--ink)' }}>recordatorio</strong>: cada mes te aviso el día de cobro (en Hoy, en Lo que entra y en tu teléfono). No se suma a tu dinero hasta que tú me digas <strong style={{ color: 'var(--ink)' }}>«Ya la cobré»</strong>.</p>
@@ -243,7 +235,6 @@ export default function ProjectEditor({ project, payments, onClose, onSave, onDe
                   </div>
                 </section>
 
-                {/* 2 · A dónde cae */}
                 <section aria-labelledby="donde">
                   <h3 id="donde" className="text-sm font-semibold">2 · ¿A qué cuenta te llega?</h3>
                   <div className="mt-2"><AccountPick accounts={accounts} value={account} onChange={setAccount} label="Elige una; sube el saldo de esa cuenta al cobrar" none="Sin cuenta" /></div>
@@ -251,7 +242,6 @@ export default function ProjectEditor({ project, payments, onClose, onSave, onDe
                   {accounts.length === 0 && <p className="mt-1 text-xs" style={{ color: 'var(--ink-faint)' }}>Aún no tienes cuentas. Créalas en Dinero → Cuentas para que los cobros sumen a tu saldo.</p>}
                 </section>
 
-                {/* 3 · Qué toca cobrar */}
                 <section aria-labelledby="toca">
                   <h3 id="toca" className="text-sm font-semibold">3 · Recordatorios de cobro</h3>
                   {dirty ? (
@@ -278,7 +268,7 @@ export default function ProjectEditor({ project, payments, onClose, onSave, onDe
                           ))}
                         </ul>
                       )}
-                      {!setupDue && !states.some((x) => !x.paid) && mode === 'recurring' && <p className="mt-2 text-sm" style={{ color: 'var(--pos)' }}>Todo al día. ✓</p>}
+                      {!setupDue && !states.some((x) => !x.paid) && mode === 'recurring' && <p className="mt-2 flex items-center gap-1.5 text-sm" style={{ color: 'var(--pos)' }}><Check size={15} aria-hidden /> Todo al día.</p>}
 
                       {mine.length > 0 && (
                         <div className="mt-4">
@@ -350,7 +340,6 @@ export default function ProjectEditor({ project, payments, onClose, onSave, onDe
   )
 }
 
-/** Publicar en el portafolio: guarda el sitio entregado en Links marcado como portafolio. Pide confirmar y avisa si ya estaba. */
 function PortfolioButton({ url, title, client }: { url: string; title: string; client: string }) {
   const [state, setState] = useState<'idle' | 'confirm' | 'busy' | 'done' | 'already' | 'error'>('idle')
   useEffect(() => { setState('idle'); void supabase.from('links').select('id').eq('url', url).eq('portfolio', true).limit(1).then(({ data }) => { if ((data ?? []).length) setState('already') }) }, [url])

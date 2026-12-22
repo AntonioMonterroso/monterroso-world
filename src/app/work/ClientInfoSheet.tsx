@@ -4,12 +4,10 @@ import type { ClientInfo } from '../../lib/clientNotes'
 
 const EMPTY: ClientInfo = { name: '', rubro: '', phone: '', email: '', nit: '' }
 
-/** Crear o editar un cliente en un solo formulario: nombre, rubro, WhatsApp, correo y NIT. Solo guarda al confirmar. */
 export default function ClientInfoSheet({ open, mode, initial, taken, onSave, onClose }: {
   open: boolean
   mode: 'create' | 'edit'
   initial?: ClientInfo
-  /** Devuelve el nombre del otro cliente si el nombre escrito ya está en uso. */
   taken: (name: string) => string | null
   onSave: (info: ClientInfo) => Promise<void> | void
   onClose: () => void

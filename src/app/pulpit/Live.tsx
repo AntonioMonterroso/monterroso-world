@@ -46,7 +46,6 @@ function SlideView({ p }: { p: LivePayload }) {
   )
 }
 
-/** Pantalla pública para la iglesia. No lee ninguna tabla: solo recibe lo que el control remoto le envía. */
 export default function Live() {
   const { token } = useParams()
   const [p, setP] = useState<LivePayload | null>(null)

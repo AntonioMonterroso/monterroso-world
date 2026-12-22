@@ -1,4 +1,3 @@
-/** Presupuesto por quincena: del 1 al 15 y del 16 al último día. El límite del mes se parte a la mitad. */
 export type Quincena = { n: 1 | 2; from: string; to: string; label: string }
 
 export function quincenaOf(iso: string): Quincena {

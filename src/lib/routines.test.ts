@@ -42,7 +42,6 @@ describe('racha de rutina', () => {
     expect(routineStreak(every, [run('2026-09-30', false), run('2026-09-29')], '2026-10-01')).toBe(0)
   })
   it('los días no programados no la rompen', () => {
-    // 2026-10-01 es jueves; programada solo lunes (1) y jueves (4)
     const r = { days: [1, 4] }
     expect(routineStreak(r, [run('2026-09-28'), run('2026-10-01')], '2026-10-01')).toBe(2)
     expect(routineStreak(r, [run('2026-09-28')], '2026-10-01')).toBe(1)

@@ -5,10 +5,10 @@ import { useTable } from '../../lib/table'
 import { localISO } from '../../lib/time'
 import { Empty, ErrorBar, chip } from '../money/shared'
 import { PageHeader } from '../../components/ui'
+import Select from '../../components/Select'
 
 const fmtD = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('es', { day: 'numeric', month: 'short' })
 
-/** Mejor peso de cada sesión: línea con el mínimo y el máximo a la izquierda y las fechas abajo. */
 function Spark({ points }: { points: { date: string; best: number }[] }) {
   if (points.length < 2) return <p className="text-sm" style={{ color: 'var(--ink-faint)' }}>Necesitas al menos dos sesiones con este ejercicio para ver la curva.</p>
   const W = 320, H = 140, L = 36, R = 10, T = 12, B = 26
@@ -53,7 +53,7 @@ export default function History() {
       <ErrorBar msg={logs.error} onClose={logs.clearError} />
 
       {partners.rows.length > 0 && (
-        <div className="mt-5 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Persona">
+        <div className="mt-5 flex flex-wrap gap-2" role="group" aria-label="Persona">
           {[{ id: 'me', name: 'Yo' }, ...partners.rows].map((p) => <button key={p.id} aria-pressed={who === p.id} onClick={() => setWho(p.id)} className="min-h-11 shrink-0 rounded-full border px-4 text-sm" style={chip(who === p.id)}>{p.name}</button>)}
         </div>
       )}
@@ -67,7 +67,7 @@ export default function History() {
           {names.length > 0 && (
             <section aria-labelledby="prog">
               <h2 id="prog" className="font-display text-2xl">Progreso</h2>
-              <select className="field mt-3" value={exercise} onChange={(e) => setEx(e.target.value)} aria-label="Ejercicio">{names.map((n) => <option key={n}>{n}</option>)}</select>
+              <Select className="field mt-3" value={exercise} onChange={(e) => setEx(e.target.value)} aria-label="Ejercicio">{names.map((n) => <option key={n}>{n}</option>)}</Select>
               <div className="mt-3"><Spark points={points} /></div>
               {points.length > 0 && <p className="mt-1 text-xs" style={{ color: 'var(--ink-faint)' }}>Mejor peso: {Math.max(...points.map((p) => p.best))} · Última vez: {points.at(-1)!.best}</p>}
             </section>

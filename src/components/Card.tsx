@@ -11,7 +11,6 @@ const keys = Object.keys(focuses) as FocusKey[]
 const accent: Record<FocusKey, string> = { dev: 'var(--dev)', music: 'var(--music)', personal: 'var(--personal)' }
 const avatarProp: Record<FocusKey, Prop> = { dev: 'laptop', music: 'guitar', personal: 'wave' }
 
-// Guilloché: ondas finas concéntricas, como el fondo de un documento formal
 const guilloche = Array.from({ length: 9 }, (_, k) => {
   const y = 20 + k * 12
   let d = `M0 ${y}`

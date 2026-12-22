@@ -20,7 +20,6 @@ export default function Routines() {
     setCreating(false); nav(`/app/ejercicio/rutina/${w.id}`)
   }
 
-  // Copiar una rutina: mismo contenido con otro nombre; se crea solo al confirmar
   const [copyOf, setCopyOf] = useState<Workout | null>(null)
   const duplicate = async (title: string) => {
     if (!copyOf) return

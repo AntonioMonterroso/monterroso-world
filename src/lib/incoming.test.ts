@@ -4,7 +4,7 @@ import type { Payment, Project } from './projects'
 
 const proj = (id: string, fee: number, start: string, extra: Partial<Project> = {}): Project => ({ id, title: id, client: null, status: 'active', month: start, due_date: null, amount: 0, currency: 'GTQ', site_url: null, notes: null, checklist: [], monthly_fee: fee, monthly_start: start, billing_day: 5, ...extra })
 const pay = (project_id: string, period: string): Payment => ({ id: project_id + period, project_id, amount: 0, due_date: null, paid_at: period + '-05', method: null, note: null, kind: 'monthly', period })
-const today = new Date(2026, 9, 20) // 20 de octubre de 2026
+const today = new Date(2026, 9, 20)
 
 describe('clientes con mensualidad', () => {
   it('distingue pagado, atrasado y al día', () => {

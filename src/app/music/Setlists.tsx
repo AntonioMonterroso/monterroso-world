@@ -7,6 +7,7 @@ import { fmtDuration, type Setlist, type Song } from '../../lib/music'
 import ShareSheet from './ShareSheet'
 import { PageHeader } from '../../components/ui'
 import { Group, Row } from '../../components/ui'
+import Select from '../../components/Select'
 
 function Detail({ set, songs, onChange, onDelete, onBack }: { set: Setlist; songs: Song[]; onChange: (p: Partial<Omit<Setlist, 'id'>>) => void; onDelete: () => void; onBack: () => void }) {
   const byId = useMemo(() => new Map(songs.map((s) => [s.id, s])), [songs])
@@ -53,10 +54,10 @@ function Detail({ set, songs, onChange, onDelete, onBack }: { set: Setlist; song
 
       <div className="no-print mt-5 flex flex-wrap items-center gap-3">
         {available.length > 0 && (
-          <select className="field !w-auto max-w-full" value="" onChange={(e) => e.target.value && onChange({ song_ids: [...set.song_ids, e.target.value] })} aria-label="Agregar canción">
+          <Select className="field !w-auto max-w-full" value="" onChange={(e) => e.target.value && onChange({ song_ids: [...set.song_ids, e.target.value] })} aria-label="Agregar canción">
             <option value="">+ Agregar canción</option>
             {available.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}
-          </select>
+          </Select>
         )}
         {items.length > 0 && <Link to={`/app/musica/cancion/${items[0].id}/escenario?s=${set.id}&i=0`} className="btn btn-primary"><Play size={16} aria-hidden /> Tocar</Link>}
         <button className="btn btn-ghost" onClick={() => setSharing(true)}><Share2 size={16} aria-hidden /> Compartir</button>

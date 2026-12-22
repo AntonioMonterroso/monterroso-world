@@ -15,7 +15,6 @@ import { localISO } from '../lib/time'
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
 type Draft = { what: string; amount: string; acct: string }
 
-/** El botón «Cobrado»: la misma hoja en Hoy, en Lo que entra y en la ficha del cliente. Monto y cuenta ya vienen llenos; un toque confirma. */
 export default function Cobrado({ row, month = currentMonth(), addPayment, onClose, onDone }: {
   row: ClientRow | null
   month?: string
@@ -33,7 +32,6 @@ export default function Cobrado({ row, month = currentMonth(), addPayment, onClo
   const [err, setErr] = useState('')
   useEffect(() => { void loadRule().then(setRule); void getSettings().then((x) => { const b = cleanBuckets((x as { moneyPlan?: unknown }).moneyPlan); if (b) setPlan(b) }) }, [])
 
-  // Al abrir: lo más atrasado primero, con el monto y la cuenta del acuerdo
   useEffect(() => {
     if (!row) { setD(null); return }
     setErr('')

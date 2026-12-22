@@ -25,7 +25,6 @@ async function call(body: Record<string, unknown>): Promise<{ ok: true; data: un
   return { ok: false, error: e === 'locked' || e === 'pin_required' || e === 'pin_wrong' || e === 'invalid' ? e : 'network' }
 }
 
-/** Panel público de un compañero: se entra solo con el enlace (y el PIN si lo tiene). */
 export default function PublicShare() {
   const { token = '' } = useParams()
   const [data, setData] = useState<Data | null>(null)
@@ -39,8 +38,8 @@ export default function PublicShare() {
     setLoading(true)
     const r = await call({ action: 'get', token, pin: p || undefined })
     setLoading(false)
-    if (r.ok) { setData(r.data as Data); setFail(null); try { if (p) sessionStorage.setItem(`pin_${token}`, p) } catch { /* sin almacenamiento */ } }
-    else { setFail(r.error); if (r.error === 'pin_wrong') { try { sessionStorage.removeItem(`pin_${token}`) } catch { /* nada */ } } }
+    if (r.ok) { setData(r.data as Data); setFail(null); try { if (p) sessionStorage.setItem(`pin_${token}`, p) } catch { } }
+    else { setFail(r.error); if (r.error === 'pin_wrong') { try { sessionStorage.removeItem(`pin_${token}`) } catch { } } }
   }, [token])
 
   useEffect(() => { if (isValidToken(token)) load(pin); else { setLoading(false); setFail('invalid') } }, [token]) // eslint-disable-line react-hooks/exhaustive-deps

@@ -19,7 +19,6 @@ export type Saved = { label: string; undo: () => Promise<void>; refs?: Ref[]; no
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
-/** Cuando eliges a mano otro tipo, arma lo que haga falta a partir del texto. */
 function coerce(base: Entendido, kind: Kind, text: string, today: string): Entendido {
   if (base.kind === kind) return base
   const num = text.match(/(\d+(?:[.,]\d+)?)/)
@@ -32,7 +31,6 @@ function coerce(base: Entendido, kind: Kind, text: string, today: string): Enten
   return { kind: 'bandeja', title: text, label: 'Bandeja · lo clasificas después' }
 }
 
-/** ＋ Anotar: escribes como hablas, ves lo que entendió y Enter guarda. Si te equivocas, Deshacer. */
 export default function Anotar({ open, initial = '', inboxId = null, onClose, onSaved }: { open: boolean; initial?: string; inboxId?: string | null; onClose: () => void; onSaved?: (s: Saved) => void }) {
   const work = useProjects()
   const accountsDb = useTable<{ id: string; name: string; archived?: boolean }>('fin_accounts', { col: 'position', asc: true })
@@ -44,7 +42,6 @@ export default function Anotar({ open, initial = '', inboxId = null, onClose, on
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const field = useRef<HTMLTextAreaElement>(null)
-  // Dictado con el reconocimiento de voz del navegador (gratis, sin servicios externos de pago)
   type Rec = { lang: string; interimResults: boolean; continuous: boolean; start: () => void; stop: () => void; onresult: ((ev: { results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null; onend: (() => void) | null; onerror: (() => void) | null }
   const SR = (typeof window !== 'undefined' ? ((window as unknown as { SpeechRecognition?: new () => Rec; webkitSpeechRecognition?: new () => Rec }).SpeechRecognition ?? (window as unknown as { webkitSpeechRecognition?: new () => Rec }).webkitSpeechRecognition) : undefined)
   const recRef = useRef<Rec | null>(null)
@@ -87,7 +84,6 @@ export default function Anotar({ open, initial = '', inboxId = null, onClose, on
   const save = async () => {
     const t = text.trim()
     if (!t || busy || needsAmount) return
-    // Sin internet: se guarda en el teléfono y se manda a Pendientes al volver la conexión
     if (isOffline()) {
       enqueue(t.split('\n').map((x) => x.trim()).filter(Boolean))
       setText(''); onClose()
@@ -103,7 +99,6 @@ export default function Anotar({ open, initial = '', inboxId = null, onClose, on
           const { data, error } = await supabase.from('fin_transactions').insert({ kind: e.kind === 'gasto' ? 'expense' : 'income', amount: e.amount, currency: 'GTQ', category: e.category ?? 'Otros', area: e.area ?? 'personal', tx_date: e.date ?? today, note: e.title ?? null, ...(acct ? { account_id: acct } : {}) }).select('id').single()
           if (error || !data) throw new Error('No pude guardar el movimiento.')
           saved = one(`${KIND_LABEL[e.kind]} guardado`, 'fin_transactions', data.id)
-          // aprende: si cambiaste la categoría a mano, la próxima vez ya la pone
           const w = keyWord(e.title ?? '')
           if (w && e.kind === 'gasto' && e.category && e.category !== auto.category) {
             const next = { ...learned, [w]: { category: e.category } }
@@ -116,7 +111,6 @@ export default function Anotar({ open, initial = '', inboxId = null, onClose, on
           const acct = p.account_id ?? (lastAccount() || null)
           let amount: number, kind: 'monthly' | 'setup' | 'other', period: string | null = null
           if (e.amount) {
-            // Con monto: si es la mensualidad o la instalación que toca, se anota como tal; si no, es un pago aparte
             amount = e.amount
             const m0 = row?.lateMonths[0] ?? (row && row.state !== 'paid' ? currentMonth() : null)
             if (row && m0 && Math.abs(amount - row.fee) < 0.01) { kind = 'monthly'; period = m0 }
@@ -149,7 +143,6 @@ export default function Anotar({ open, initial = '', inboxId = null, onClose, on
           if (error || !data) throw new Error('No pude anotar lo prestado.')
           saved = one('Cosa prestada guardada', 'stuff', data.id)
         } else if (e.kind === 'promesa') {
-          // Toda promesa nace con su recordatorio: el día que dijiste o, si no dijiste, mañana
           const due = e.date ?? (() => { const d = new Date(); d.setDate(d.getDate() + 1); return localISO(d) })()
           const ev = await syncReminder(null, { title: `Cumplir: ${e.title}`, action: e.person ? `Se lo prometiste a ${e.person}.` : 'Es una promesa que hiciste.', date: due })
           const { data, error } = await supabase.from('promises').insert({ text: e.title, person: e.person ?? null, due_date: due, event_id: ev }).select('id').single()
@@ -175,12 +168,10 @@ export default function Anotar({ open, initial = '', inboxId = null, onClose, on
       const lines = t.split('\n').map((x) => x.trim()).filter(Boolean)
       let saved: Saved | null
       if (lines.length > 1 && !forced) {
-        // Varias cosas a la vez: una por línea, cada una con sus propias reglas
         const done: Saved[] = []
         for (const ln of lines) { const one = entender(ln, ctx); const r = await persist(one.kind === 'gasto' || one.kind === 'ingreso' ? one : one, ln, one); if (r) done.push(r) }
         saved = { label: `${done.length} ${done.length === 1 ? 'cosa guardada' : 'cosas guardadas'}`, undo: async () => { for (const d of done) await d.undo() }, refs: done.flatMap((d) => d.refs ?? []) }
       } else saved = await persist(e, t, auto)
-      // Si venía de Pendientes («Clasificar»), el original ya no hace falta
       if (inboxId && e.kind !== 'bandeja') await supabase.from('inbox_items').delete().eq('id', inboxId)
       if (saved) {
         const at = Date.now()

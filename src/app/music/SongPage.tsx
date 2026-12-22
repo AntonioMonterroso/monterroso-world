@@ -8,6 +8,7 @@ import VoiceNotes from '../../components/VoiceNotes'
 import ShareSheet from './ShareSheet'
 import ChordSheet from './ChordSheet'
 import Metronome from './Metronome'
+import Select from '../../components/Select'
 
 function Editor({ song, onSave, onCancel, onDelete }: { song: Song; onSave: (p: Partial<Omit<Song, 'id'>>) => void; onCancel: () => void; onDelete: () => void }) {
   const [f, setF] = useState({ title: song.title, artist: song.artist ?? '', key: song.song_key ?? '', bpm: song.bpm ? String(song.bpm) : '', sig: song.time_sig, status: song.status, instruments: song.instruments, duration: song.duration_sec ? fmtDuration(song.duration_sec) : '', capo: song.capo, content: song.content, notes: song.notes ?? '' })
@@ -43,10 +44,10 @@ function Editor({ song, onSave, onCancel, onDelete }: { song: Song; onSave: (p: 
       <label className="grid gap-2 text-sm">Artista<input className="field" value={f.artist} onChange={(e) => set('artist', e.target.value)} maxLength={200} /></label>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <label className="grid gap-2 text-sm">Tono
-          <select className="field" value={f.key} onChange={(e) => set('key', e.target.value)}><option value="">—</option>{KEYS.flatMap((k) => [k, `${k}m`]).map((k) => <option key={k}>{k}</option>)}</select>
+          <Select className="field" value={f.key} onChange={(e) => set('key', e.target.value)}><option value="">—</option>{KEYS.flatMap((k) => [k, `${k}m`]).map((k) => <option key={k}>{k}</option>)}</Select>
         </label>
         <label className="grid gap-2 text-sm">BPM<input className="field" inputMode="numeric" value={f.bpm} onChange={(e) => set('bpm', e.target.value.replace(/\D/g, ''))} /></label>
-        <label className="grid gap-2 text-sm">Compás<select className="field" value={f.sig} onChange={(e) => set('sig', e.target.value)}>{TIME_SIGS.map((s) => <option key={s}>{s}</option>)}</select></label>
+        <label className="grid gap-2 text-sm">Compás<Select className="field" value={f.sig} onChange={(e) => set('sig', e.target.value)}>{TIME_SIGS.map((s) => <option key={s}>{s}</option>)}</Select></label>
         <label className="grid gap-2 text-sm">Duración<input className="field" value={f.duration} onChange={(e) => set('duration', e.target.value)} placeholder="3:25" /></label>
       </div>
       <fieldset>

@@ -6,7 +6,6 @@ import { localISO, nowMin } from './time'
 
 export type Overdue = { id: string; title: string; minsLate: number }
 
-/** Lo que pide tu atención ahora: recordatorios de hoy que ya pasaron sin confirmar y envíos por seguir. */
 export function useAttention(now: Date) {
   const ev = useEvents()
   const deliveries = useTable<Delivery>('deliveries', { col: 'created_at', asc: false })

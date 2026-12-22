@@ -1,4 +1,3 @@
-// PIN de la app: solo se guarda un hash local (PBKDF2). Protege la pantalla, no cifra la bóveda.
 const KEY = 'mw_pin'
 const TRIES = 'mw_pin_tries'
 const ITER = 150_000
@@ -48,7 +47,6 @@ const readTries = (): Tries => {
   }
 }
 
-/** Segundos de espera restantes por intentos fallidos (0 si puede intentar). */
 export const lockedFor = () => Math.max(0, Math.ceil((readTries().until - Date.now()) / 1000))
 
 export async function checkPin(pin: string): Promise<boolean> {
@@ -62,7 +60,6 @@ export async function checkPin(pin: string): Promise<boolean> {
   }
   const t = readTries()
   const fails = t.fails + 1
-  // Desde el 5.º fallo la espera crece: 30 s, 60 s, 2 min… hasta 15 min
   const wait = fails >= 5 ? Math.min(30 * 2 ** (fails - 5), 900) * 1000 : 0
   localStorage.setItem(TRIES, JSON.stringify({ fails, until: Date.now() + wait }))
   return false

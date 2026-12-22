@@ -33,7 +33,6 @@ function SongBlock({ s, notes, size }: { s: PSong; notes: boolean; size: (typeof
   )
 }
 
-/** Página pública de solo lectura de una canción o setlist. No hay acceso a nada más. */
 export default function PublicSong() {
   const { token = '' } = useParams()
   const [data, setData] = useState<Data | null>(null)

@@ -17,7 +17,6 @@ export default function Recipes() {
   const [editing, setEditing] = useState(false)
   const [seeded, setSeeded] = useState(false)
 
-  // Primera visita: carga la despensa y el recetario inicial
   useEffect(() => {
     if (db.loading || pantry.loading || seeded) return
     setSeeded(true)
@@ -50,7 +49,7 @@ export default function Recipes() {
         <Search size={16} aria-hidden className="absolute top-1/2 left-4 -translate-y-1/2" style={{ color: 'var(--ink-faint)' }} />
         <input className="field pl-10" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar receta o ingrediente" aria-label="Buscar recetas" autoComplete="off" />
       </div>
-      <div className="mt-3 flex gap-2 overflow-x-auto pb-1" style={{ scrollbarWidth: 'none' }} role="group" aria-label="Tipo de comida">
+      <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Tipo de comida">
         {[{ id: 'all', label: 'Todas' }, { id: 'fav', label: 'Favoritas' }, ...MEALS].map((m) => (
           <button key={m.id} type="button" aria-pressed={meal === m.id} onClick={() => setMeal(m.id as Meal | 'all' | 'fav')} className="min-h-11 shrink-0 rounded-full border px-4 text-sm" style={chip(meal === m.id)}>{m.label}</button>
         ))}

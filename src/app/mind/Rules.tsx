@@ -7,11 +7,11 @@ import { fmtMin, toMin } from '../../lib/time'
 import { syncReminder } from '../../lib/remind'
 import { useTable } from '../../lib/table'
 import { Empty, ErrorBar } from '../money/shared'
+import Select from '../../components/Select'
 
 type D = { id?: string; trigger_kind: TriggerKind; time: string; block_kind: string; action: string }
 const blank = (e?: (typeof EXAMPLES)[number]): D => ({ trigger_kind: e?.trigger_kind ?? 'open_morning', time: fmtMin(e?.time_min ?? 8 * 60), block_kind: e?.block_kind ?? 'work', action: e?.action ?? '' })
 
-/** Si pasa X, entonces hago Y: atar una acción pequeña a un momento concreto ayuda a que sí suceda. */
 export default function Rules() {
   const db = useTable<Rule>('if_then', { col: 'created_at', asc: true })
   const [d, setD] = useState<D | null>(null)
@@ -24,7 +24,6 @@ export default function Rules() {
     const old = db.rows.find((r) => r.id === d.id)
     const timed = d.trigger_kind === 'time'
     const minute = timed ? toMin(d.time) : null
-    // Las reglas por hora crean un recordatorio diario (con push); las demás viven en Hoy
     const event_id = await syncReminder(old?.event_id ?? null, timed ? { title: `Si son las ${d.time}: ${d.action.trim()}`, action: d.action.trim(), date: new Date().toLocaleDateString('en-CA'), daily: true, minute: minute ?? 0 } : null)
     const v = { trigger_kind: d.trigger_kind, time_min: minute, block_kind: d.trigger_kind.startsWith('block') ? d.block_kind : null, action: d.action.trim(), event_id }
     if (old) await db.update(old.id, v); else await db.add({ ...v, active: true, last_done: null })
@@ -59,9 +58,9 @@ export default function Rules() {
       <Sheet open={Boolean(d)} title={d?.id ? 'Editar regla' : 'Nueva regla'} onClose={() => setD(null)}>
         {d && (
           <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); void save() }}>
-            <label className="grid gap-2 text-sm">Si…<select className="field" value={d.trigger_kind} onChange={(e) => setD({ ...d, trigger_kind: e.target.value as TriggerKind })}>{TRIGGERS.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}</select></label>
+            <label className="grid gap-2 text-sm">Si…<Select className="field" value={d.trigger_kind} onChange={(e) => setD({ ...d, trigger_kind: e.target.value as TriggerKind })}>{TRIGGERS.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}</Select></label>
             {d.trigger_kind === 'time' && <label className="grid gap-2 text-sm">Hora<input type="time" className="field" value={d.time} onChange={(e) => setD({ ...d, time: e.target.value })} /></label>}
-            {d.trigger_kind.startsWith('block') && <label className="grid gap-2 text-sm">Tipo de bloque<select className="field" value={d.block_kind} onChange={(e) => setD({ ...d, block_kind: e.target.value })}>{Object.entries(BLOCK_KINDS).map(([k, l]) => <option key={k} value={k}>{k === 'other' ? 'Cualquiera' : l.replace('de ', '').replace(/^./, (c) => c.toUpperCase())}</option>)}</select></label>}
+            {d.trigger_kind.startsWith('block') && <label className="grid gap-2 text-sm">Tipo de bloque<Select className="field" value={d.block_kind} onChange={(e) => setD({ ...d, block_kind: e.target.value })}>{Object.entries(BLOCK_KINDS).map(([k, l]) => <option key={k} value={k}>{k === 'other' ? 'Cualquiera' : l.replace('de ', '').replace(/^./, (c) => c.toUpperCase())}</option>)}</Select></label>}
             <label className="grid gap-2 text-sm">Entonces…<input autoFocus className="field" value={d.action} maxLength={200} onChange={(e) => setD({ ...d, action: e.target.value })} placeholder="Tomo agua y estiro 2 minutos" /></label>
             <p className="text-xs" style={{ color: 'var(--ink-faint)' }}>{describe({ trigger_kind: d.trigger_kind, time_min: toMin(d.time), block_kind: d.block_kind })}, entonces {d.action || '…'}</p>
             {err && <p role="alert" className="text-sm" style={{ color: 'var(--aviso-texto)' }}>{err}</p>}

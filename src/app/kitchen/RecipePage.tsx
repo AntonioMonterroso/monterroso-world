@@ -28,7 +28,6 @@ export default function RecipePage() {
   const say = (m: string) => { setMsg(m); setTimeout(() => setMsg(''), 4000) }
   const inPantry = (k: string) => pantry.rows.find((p) => norm(p.name) === norm(k))
 
-  // Tocar un ingrediente cambia si lo hay en casa (y lo agrega a la despensa si no estaba)
   const toggle = async (k: string) => {
     const p = inPantry(k)
     if (p) await pantry.update(p.id, { have: !p.have })

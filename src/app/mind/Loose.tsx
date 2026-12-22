@@ -11,7 +11,6 @@ import { Empty, ErrorBar } from '../money/shared'
 type SD = { id?: string; kind: 'placed' | 'lent'; name: string; place: string; person: string; remind: string }
 type PD = { id?: string; text: string; person: string; due: string }
 
-/** Cosas y promesas: dónde dejé algo, a quién se lo presté y lo que le prometí a alguien. */
 export default function Loose() {
   const stuff = useTable<Stuff>('stuff', { col: 'created_at', asc: false })
   const promises = useTable<Promise_>('promises', { col: 'created_at', asc: false })
@@ -93,7 +92,7 @@ export default function Loose() {
         promises.rows.length === 0 ? <Empty title="Lo que prometes, a la vista" text="“Te mando la cotización”, “te llamo mañana”. Anótalo con la persona y la fecha y aparece en Hoy hasta que lo cumplas." action="Anotar una promesa" onAction={() => setPd({ text: '', person: '', due: '' })} /> : (
           <>
             <Group title="Por cumplir" footer={pOpen.length === 0 ? undefined : 'Marca el círculo cuando lo cumplas. Con fecha, te aviso ese día.'}>
-              {pOpen.length === 0 ? <li className="row"><p className="row-hit text-sm" style={{ color: 'var(--ink-faint)' }}>No le debes nada a nadie. 🎉</p></li> : pOpen.map((p) => (
+              {pOpen.length === 0 ? <li className="row"><p className="row-hit text-sm" style={{ color: 'var(--ink-faint)' }}>No le debes nada a nadie.</p></li> : pOpen.map((p) => (
                 <Row key={p.id} icon={<Chk on={false} tone={stateColor(p)} />} title={p.text} chevron={false} onClick={() => setPd({ id: p.id, text: p.text, person: p.person ?? '', due: p.due_date ?? '' })}
                   sub={<>{p.person && `${p.person} · `}<span style={{ color: stateColor(p) }}>{dueLabel(p.due_date, today)}</span></>}
                   trailing={<button className="grid size-11 place-items-center" aria-label={`Cumplida: ${p.text}`} onClick={() => void toggleDone(p)}><span className="buy-check"><span /></span></button>} />

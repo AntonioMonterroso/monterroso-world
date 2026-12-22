@@ -1,5 +1,4 @@
 /// <reference lib="webworker" />
-// Service worker: caché de la app + notificaciones push.
 import { cleanupOutdatedCaches, createHandlerBoundToURL, precacheAndRoute } from 'workbox-precaching'
 import { NavigationRoute, registerRoute } from 'workbox-routing'
 

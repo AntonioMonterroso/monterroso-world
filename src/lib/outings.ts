@@ -5,7 +5,6 @@ export type OutingKind = 'travel' | 'food' | 'coffee' | 'nature' | 'church' | 's
 
 const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
 
-/** Qué tipo de salida es, a partir de la categoría que escribiste. Un país o un viaje vuela; un restaurante se come. */
 export function outingKind(category: string): OutingKind {
   const c = norm(category)
   if (/\b(pais|paises|ciudad|viaje|destino|vacaciones|isla|playa)\b/.test(c)) return 'travel'
@@ -27,7 +26,6 @@ export type Outing =
   | { type: 'trip'; id: string; title: string; kind: 'travel'; start: string | null; end: string | null; when: string; urgent: boolean; place?: undefined }
   | { type: 'place'; id: string; title: string; kind: OutingKind; place: Place; when: string; urgent: false }
 
-/** Texto de cuenta regresiva de un viaje. */
 export function tripWhen(t: Pick<Trip, 'start_date' | 'end_date'>, today: string): { text: string; urgent: boolean; rank: number } {
   const now = dayNum(today)
   const s = t.start_date ? dayNum(t.start_date) : null
@@ -41,7 +39,6 @@ export function tripWhen(t: Pick<Trip, 'start_date' | 'end_date'>, today: string
   return { text: 'Sin fecha todavía', urgent: false, rank: 5000 }
 }
 
-/** Salidas candidatas para Hoy, en orden de interés: viaje en curso o próximo, y luego lugares por visitar (rotan cada día). */
 export function outingCandidates(places: Place[], trips: Trip[], today: string): Outing[] {
   const tripItems = trips
     .map((t) => ({ t, w: tripWhen(t, today) }))
@@ -50,7 +47,6 @@ export function outingCandidates(places: Place[], trips: Trip[], today: string):
     .map(({ t, w }): Outing => ({ type: 'trip', id: t.id, title: t.name, kind: 'travel', start: t.start_date, end: t.end_date, when: w.text, urgent: w.urgent }))
 
   const want = places.filter((p) => p.status === 'want')
-  // Los países y ciudades por conocer también vuelan; rotamos la lista con el día para que no sea siempre el mismo lugar.
   const offset = want.length ? dayNum(today) % want.length : 0
   const rotated = [...want.slice(offset), ...want.slice(0, offset)]
   const placeItems = rotated.map((p): Outing => ({ type: 'place', id: p.id, title: p.name, kind: outingKind(p.category), place: p, when: KIND_LABEL[outingKind(p.category)], urgent: false }))

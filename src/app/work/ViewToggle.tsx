@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom'
 
-/** Clientes y Trabajos son la misma lista vista de dos formas: por cliente o por mes. */
 export default function ViewToggle({ now }: { now: 'cliente' | 'mes' }) {
   const opt = (id: 'cliente' | 'mes', label: string, to: string) => (
     <Link to={to} replace aria-current={now === id ? 'page' : undefined} className="min-h-10 rounded-full px-4 text-sm font-semibold grid place-items-center"

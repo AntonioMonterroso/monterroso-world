@@ -34,7 +34,6 @@ export default function Shopping() {
   const [showBought, setShowBought] = useState(false)
   const [sp, setSp] = useSearchParams()
   useEffect(() => { if (sp.get('nuevo')) { setD(blank()); setSp({}, { replace: true }) } }, [sp, setSp])
-  // Viene de Hoy: «ya lo compré» abre la confirmación de ese artículo
   useEffect(() => {
     const id = sp.get('comprar')
     if (!id || db.loading) return

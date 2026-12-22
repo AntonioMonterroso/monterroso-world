@@ -18,7 +18,6 @@ const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v))
 
 type Drag = { id: string; mode: 'move' | 'resize'; startY: number; s0: number; e0: number; s: number; e: number; moved: boolean }
 
-/** Reparte los bloques que se traslapan en columnas. */
 type Span = { id: string; start_min: number; end_min: number }
 function lanes(list: Span[]) {
   const out = new Map<string, { col: number; cols: number }>()
@@ -66,13 +65,11 @@ export default function Schedule() {
   const scroller = useRef<HTMLDivElement>(null)
   const isToday = date === todayISO
 
-  // Viene del calendario: ?fecha=YYYY-MM-DD
   useEffect(() => {
     const f = sp.get('fecha')
     if (f && /^\d{4}-\d{2}-\d{2}$/.test(f)) { setDate(f); setSp({}, { replace: true }) }
   }, [sp, setSp])
 
-  // Los 7 días de la semana de la fecha elegida (lunes a domingo)
   const monday = dayNum(weekStart(date))
   const week = useMemo(() => Array.from({ length: 7 }, (_, i) => isoFromNum(monday + i)), [monday])
   const fmtShort = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('es', { day: 'numeric', month: 'short' }) }
@@ -89,7 +86,6 @@ export default function Schedule() {
   ], [dayBlocks, dayEvents])
   const laneMap = useMemo(() => lanes(spans), [spans])
 
-  // Al abrir, lleva la vista a la hora actual (o a las 7 si no es hoy)
   useEffect(() => {
     if (loading || !scroller.current) return
     const target = isToday ? Math.max(0, now - 90) : 7 * 60
@@ -142,7 +138,6 @@ export default function Schedule() {
     window.addEventListener('touchmove', stopScroll, { passive: false })
   }, [update])
 
-  // Un bloque nuevo solo se queda si lo guardas: si cierras el editor sin guardar, se descarta
   const draft = useRef<string | null>(null)
   const newBlock = async () => {
     const start = isToday ? clamp(Math.ceil(now / 30) * 30, 0, 1380) : 9 * 60
@@ -153,7 +148,6 @@ export default function Schedule() {
   const save = (id: string | null, v: Parameters<typeof add>[0]) => { if (id) update(id, v); if (draft.current === id) draft.current = null; setEditing(null) }
   const closeEditor = () => { if (draft.current) { remove(draft.current); draft.current = null }; setEditing(null) }
   const split = async (b: Block, v: Parameters<typeof add>[0]) => {
-    // Solo esta fecha: el bloque original se queda en los demás días y este queda atado a la fecha exacta
     if (b.on_date) await update(b.id, { ...v, days: [day] })
     else { await update(b.id, { days: b.days.filter((d) => d !== day) }); await add({ ...v, days: [day], on_date: date }) }
     setEditing(null)

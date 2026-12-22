@@ -1,6 +1,5 @@
 import { norm } from './searchIndex'
 
-/** «pagos de octubre», «gastos de septiembre 2026», «eventos de diciembre»: qué y de qué mes. */
 export type MonthQuery = { what: 'pagos' | 'gastos' | 'ingresos' | 'movimientos' | 'eventos'; month: string; label: string; rest: string }
 
 const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
@@ -19,7 +18,6 @@ export function parseMonthQuery(q: string, today: string): MonthQuery | null {
     const i = MONTHS.indexOf(m[3] ?? '')
     if (i < 0) return null
     mo = i + 1
-    // Sin año: el último mes con ese nombre que ya pasó o es el actual
     if (!m[4] && mo > tm) y -= 1
   }
   if (m[4]) y = Number(m[4])

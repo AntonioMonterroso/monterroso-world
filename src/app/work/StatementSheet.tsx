@@ -5,7 +5,6 @@ import { statementText, type Statement } from '../../lib/clients'
 import { waNumber } from '../../lib/clientNotes'
 import { money } from '../../lib/projects'
 
-/** Estado de cuenta del cliente: lo pendiente renglón por renglón y el mensaje listo para mandarlo por WhatsApp (se puede retocar antes). */
 export default function StatementSheet({ open, name, phone, statement, onClose }: {
   open: boolean
   name: string
@@ -42,7 +41,7 @@ export default function StatementSheet({ open, name, phone, statement, onClose }
           {!phone && <p className="text-xs" style={{ color: 'var(--ink-soft)' }}>No tiene WhatsApp guardado: al abrirlo eliges el contacto. Puedes agregarlo con el lápiz de su ficha.</p>}
           <div className="flex flex-wrap gap-3">
             <a className="btn btn-primary" href={url} target="_blank" rel="noreferrer" onClick={onClose}><MessageCircle size={16} aria-hidden /> Enviar por WhatsApp</a>
-            <button type="button" className="btn btn-sec" onClick={async () => { try { await navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 1800) } catch { /* sin permiso */ } }}>
+            <button type="button" className="btn btn-sec" onClick={async () => { try { await navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 1800) } catch { } }}>
               {copied ? <Check size={16} aria-hidden /> : <Copy size={16} aria-hidden />} {copied ? 'Copiado' : 'Copiar'}
             </button>
           </div>

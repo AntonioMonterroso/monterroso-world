@@ -7,7 +7,6 @@ import { sectionOf } from '../lib/sections'
 
 const starts = (path: string, p: string) => path === p || path.startsWith(p + '/')
 
-/** Navegación de segundo nivel de cada sección: las mismas pestañas en todas sus pantallas, vengan de la ruta que vengan. */
 export default function SectionLayout() {
   const { pathname } = useLocation()
   const path = pathname.replace(/\/$/, '')
@@ -15,7 +14,6 @@ export default function SectionLayout() {
   const [metro, setMetro] = useState(false)
   const [bpm, setBpm] = useState(100)
   const tabs: NavTab[] = section.views.map((v) => ({ to: v.to, label: v.label, icon: v.icon, group: v.group, hint: v.hint, active: v === view }))
-  // Tercer nivel (por ejemplo Ejercicio: Rutinas, Historial…): la sub más específica que coincide; si ninguna, la marcada como fallback
   const subs = view?.subs
   const hit = subs ? [...subs].filter((x) => x.end ? path === x.to : starts(path, x.to)).sort((a, b) => b.to.length - a.to.length)[0] ?? subs.find((x) => x.fallback) ?? subs[0] : null
   return (

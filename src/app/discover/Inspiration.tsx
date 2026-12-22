@@ -9,6 +9,7 @@ import { removeImage, signedUrls, uploadImage } from '../../lib/storage'
 import { useTable } from '../../lib/table'
 import { Empty, ErrorBar, chip } from '../money/shared'
 import { PageHeader } from '../../components/ui'
+import Select from '../../components/Select'
 
 type Draft = { id?: string; kind: InspKind; title: string; url: string; note: string; tags: string; board: string; newBoard: string; file: File | null; preview: string; image_path: string | null }
 const blank = (): Draft => ({ kind: 'link', title: '', url: '', note: '', tags: '', board: '', newBoard: '', file: null, preview: '', image_path: null })
@@ -56,7 +57,6 @@ export default function Inspiration() {
   const pick = useRef<HTMLInputElement>(null)
   const cam = useRef<HTMLInputElement>(null)
 
-  // Enlaces temporales para las imágenes que se ven
   useEffect(() => {
     const need = db.rows.filter((r) => r.image_path && !urls[r.image_path]).map((r) => r.image_path!)
     if (need.length) signedUrls(need).then((m) => setUrls((u) => ({ ...u, ...m })))
@@ -112,13 +112,13 @@ export default function Inspiration() {
         <input className="field pl-10" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar en tu inspiración" aria-label="Buscar inspiración" autoComplete="off" />
       </div>
       {boards.rows.length > 0 && (
-        <div className="mt-3 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Tablero">
+        <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Tablero">
           <button aria-pressed={!board} onClick={() => setBoard('')} className="min-h-11 shrink-0 rounded-full border px-4 text-sm" style={chip(!board)}>Todo</button>
           {boards.rows.map((b) => <button key={b.id} aria-pressed={board === b.id} onClick={() => setBoard(board === b.id ? '' : b.id)} className="min-h-11 shrink-0 rounded-full border px-4 text-sm" style={chip(board === b.id)}>{b.name}</button>)}
         </div>
       )}
       {tags.length > 0 && (
-        <div className="mt-2 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Etiquetas">
+        <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Etiquetas">
           {tags.map((t) => <button key={t} aria-pressed={tag === t} onClick={() => setTag(tag === t ? '' : t)} className="min-h-11 shrink-0 rounded-full border px-3 text-sm" style={chip(tag === t, 'var(--sky)')}>#{t}</button>)}
         </div>
       )}
@@ -153,7 +153,7 @@ export default function Inspiration() {
             <label className="grid gap-2 text-sm">Nota<textarea className="field py-3" rows={3} value={draft.note} onChange={(e) => setDraft({ ...draft, note: e.target.value })} maxLength={2000} placeholder={draft.kind === 'note' ? 'La idea completa' : 'Por qué te gustó'} /></label>
             <label className="grid gap-2 text-sm">Etiquetas<input className="field" value={draft.tags} onChange={(e) => setDraft({ ...draft, tags: e.target.value })} placeholder="diseño, logos, referencia" maxLength={300} autoComplete="off" /></label>
             <div className="grid grid-cols-2 gap-3">
-              <label className="grid gap-2 text-sm">Tablero<select className="field" value={draft.board} onChange={(e) => setDraft({ ...draft, board: e.target.value })}><option value="">Sin tablero</option>{boards.rows.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
+              <label className="grid gap-2 text-sm">Tablero<Select className="field" value={draft.board} onChange={(e) => setDraft({ ...draft, board: e.target.value })}><option value="">Sin tablero</option>{boards.rows.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</Select></label>
               <label className="grid gap-2 text-sm">O uno nuevo<input className="field" value={draft.newBoard} onChange={(e) => setDraft({ ...draft, newBoard: e.target.value })} maxLength={80} placeholder="Logos, Sonidos…" /></label>
             </div>
             {err && <p role="alert" className="text-sm" style={{ color: 'var(--aviso-texto)' }}>{err}</p>}

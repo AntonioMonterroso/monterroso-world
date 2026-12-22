@@ -26,12 +26,10 @@ export type Block = {
   end_min: number
   notes: string | null
   notify?: boolean
-  /** Si tiene fecha, el bloque es de un solo día; si no, se repite cada semana en `days`. */
   on_date?: string | null
   active: boolean
 }
 
-/** ¿El bloque cae en esta fecha (AAAA-MM-DD)? Los de un solo día solo en la suya; los demás, según el día de la semana. */
 export const blockApplies = (b: Pick<Block, 'days' | 'on_date'>, iso: string): boolean => {
   if (b.on_date) return b.on_date === iso
   const [y, m, d] = iso.split('-').map(Number)
@@ -41,7 +39,6 @@ export type NewBlock = Omit<Block, 'id' | 'active'>
 
 let seeding: Promise<Block[]> | null = null
 
-/** Suscribe a cambios de una tabla y avisa para recargar. */
 function useRealtime(table: string, reload: () => void) {
   const ref = useRef(reload)
   ref.current = reload
@@ -65,7 +62,6 @@ export function useBlocks() {
     setError('')
     let rows = (data ?? []) as Block[]
 
-    // Primera vez: horario base de trabajo 8–17, editable. Una sola siembra a la vez.
     if (rows.length === 0) {
       seeding ??= (async () => {
         const { data: s } = await supabase.from('settings').select('data').maybeSingle()
@@ -167,7 +163,7 @@ export function useInbox() {
     setItems((i) => i.filter((x) => x.id !== id))
     const { error } = await supabase.from('inbox_items').delete().eq('id', id)
     if (error) setError('No se pudo borrar.')
-    load() // vuelve a traer hasta 5, por si había más guardadas
+    load()
   }
   return { items, error, add, remove }
 }

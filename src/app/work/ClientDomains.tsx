@@ -12,7 +12,6 @@ import { toNum } from '../money/shared'
 const amt = (v: string) => { const x = toNum(v.replace(/[q\s]/gi, '')); return x > 0 ? Math.round(x * 100) / 100 : 0 }
 const fmt = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric' })
 
-/** Dominio y hosting del cliente: cuándo vence (en Renovaciones), lo que te cuesta y lo que le cobras. 30 días antes te sugiere cobrarlo. */
 export default function ClientDomains({ client, domains, setDomains, onCharge }: { client: string; domains: Domain[]; setDomains: (d: Domain[]) => void; onCharge: (amount: number, note: string) => void }) {
   const renewals = useTable<Renewal>('renewals', { col: 'next_due', asc: true })
   const today = localISO()

@@ -37,7 +37,7 @@ function CopyEmail() {
       await navigator.clipboard.writeText(profile.email)
       setDone(true)
       setTimeout(() => setDone(false), 1800)
-    } catch { /* sin permiso de portapapeles */ }
+    } catch { }
   }
   return (
     <button onClick={copy} className="btn btn-ghost" aria-live="polite">
@@ -68,9 +68,8 @@ export default function Landing() {
       <header
         className="safe-top-sticky sticky top-0 z-20 transition-colors"
         style={{
-          background: scrolled ? 'color-mix(in oklab, var(--bg) 92%, transparent)' : 'transparent',
+          background: scrolled ? 'var(--bg)' : 'transparent',
           borderBottom: `1px solid ${scrolled ? 'var(--line-soft)' : 'transparent'}`,
-          backdropFilter: scrolled ? 'blur(8px)' : undefined,
         }}
       >
         <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-3 md:px-8">

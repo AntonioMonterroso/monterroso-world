@@ -4,7 +4,6 @@ export type Hit = { id: string; type: string; title: string; sub?: string; to: s
 
 export const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
 
-/** Busca sin distinguir mayúsculas ni acentos. Todas las palabras deben aparecer; el título pesa más que el detalle. */
 export function searchHits<T extends { title: string; sub?: string }>(items: T[], query: string, limit = 12): T[] {
   const tokens = norm(query).split(/\s+/).filter(Boolean)
   if (tokens.length === 0) return []
@@ -57,7 +56,6 @@ const SOURCES: Source[] = [
   { type: 'Movimiento', table: 'fin_transactions', select: 'id,category,note,tx_date', map: (r) => ({ id: String(r.id), title: `${r.category}${r.note ? ` · ${String(r.note).slice(0, 60)}` : ''}`, sub: str(r.tx_date), to: '/app/dinero/movimientos' }) },
 ]
 
-/** Trae títulos de tus datos para buscar. Cada fuente que falle se ignora. */
 export async function loadIndex(): Promise<Hit[]> {
   const results = await Promise.allSettled(SOURCES.map(async (s) => {
     const { data, error } = await supabase.from(s.table).select(s.select).limit(400)

@@ -23,7 +23,6 @@ const blank = (kind: Kind = 'expense'): Draft => ({ account: lastAcct(), kind, a
 
 function Form({ d, setD, onSave, onDelete, err, tax, accounts, busy }: { d: Draft; setD: (d: Draft) => void; onSave: () => void; onDelete?: () => void; err: string; tax: ReturnType<typeof useTaxonomy>; accounts: Account[]; busy?: boolean }) {
   const [confirm, setConfirm] = useState(false)
-  // Vista previa: la foto nueva (en el teléfono) o la ya guardada (enlace temporal)
   const [preview, setPreview] = useState<string | null>(null)
   useEffect(() => {
     if (d.file) { const u = URL.createObjectURL(d.file); setPreview(u); return () => URL.revokeObjectURL(u) }
@@ -93,7 +92,6 @@ export default function Transactions() {
 
   useEffect(() => { if (!draft) setErr('') }, [draft])
 
-  // Los cobros de Trabajos entran como ingresos y dicen de dónde vienen
   const all = useMemo<(Tx | WorkTx)[]>(() => [...db.rows, ...workIncomeRows(work.projects, work.payments)].sort((a, b) => b.tx_date.localeCompare(a.tx_date)), [db.rows, work.projects, work.payments])
   const list = useMemo(() => all.filter((t) => t.tx_date.startsWith(month) && (kind === 'all' || t.kind === kind) && (area === 'all' || t.area === area) && (acct === 'all' || (acct === 'none' ? !t.account_id : t.account_id === acct))), [all, month, kind, area, acct])
   const groups = useMemo(() => { const m = new Map<string, (Tx | WorkTx)[]>(); for (const t of list) m.set(t.tx_date, [...(m.get(t.tx_date) ?? []), t]); return [...m.entries()] }, [list])
@@ -106,12 +104,11 @@ export default function Transactions() {
     await tax.ensureCategory(draft.kind, draft.category)
     const v = { kind: draft.kind, amount, currency: draft.currency, category: draft.category.trim(), area: draft.area, tx_date: draft.date, note: draft.note.trim() || null, account_id: draft.account || null }
     rememberCurrency(draft.currency)
-    try { if (draft.account) localStorage.setItem('mw_acct', draft.account) } catch { /* sin almacenamiento */ }
+    try { if (draft.account) localStorage.setItem('mw_acct', draft.account) } catch { }
     setBusy(true)
     try {
       let id = draft.id ?? null
       if (draft.id) await db.update(draft.id, v); else id = (await db.add(v))?.id ?? null
-      // La foto del recibo: se sube reducida; si la cambias o la quitas, la anterior se borra
       if (id && draft.file) {
         const path = await uploadImage(session?.user.id, draft.file)
         if (draft.photo) void removeImage(draft.photo)

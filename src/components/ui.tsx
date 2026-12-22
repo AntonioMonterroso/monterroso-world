@@ -7,7 +7,6 @@ import Sheet from './Sheet'
 
 const spring = { type: 'spring', bounce: 0, duration: 0.38 } as const
 
-/** Encabezado de página: título grande, línea de contexto y una acción a la derecha. */
 export function PageHeader({ eyebrow, title, sub, action }: { eyebrow?: string; title: string; sub?: ReactNode; action?: ReactNode }) {
   return (
     <header className="page-head">
@@ -23,23 +22,14 @@ export function PageHeader({ eyebrow, title, sub, action }: { eyebrow?: string; 
 
 export type NavTab = { to: string; label: string; end?: boolean; active?: boolean; icon?: LucideIcon; hint?: string; group?: string }
 
-/** Navegación de segundo nivel. Con pocas secciones: pastillas con icono. Con muchas (6 o más): un botón con la sección actual
- *  que abre el menú completo, ordenado por grupos, con icono y una línea que explica cada sección. */
 export function SegNav({ label, tabs, className = '' }: { label: string; tabs: NavTab[]; className?: string }) {
   const id = useId()
   const calm = useReducedMotion()
-  const ref = useRef<HTMLElement>(null)
-  const [edge, setEdge] = useState({ l: false, r: false })
   const [menu, setMenu] = useState(false)
   const { pathname } = useLocation()
-  const measure = () => { const el = ref.current; if (el) setEdge({ l: el.scrollLeft > 4, r: el.scrollLeft + el.clientWidth < el.scrollWidth - 4 }) }
-  // La pestaña activa siempre queda a la vista, y los bordes se difuminan si hay más a los lados
   useEffect(() => {
-    const el = ref.current
-    el?.querySelector<HTMLElement>('.is-on')?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: calm ? 'auto' : 'smooth' })
-    measure()
     setMenu(false)
-  }, [pathname, calm])
+  }, [pathname])
 
   const isOn = (t: NavTab) => t.active ?? (t.end ? pathname.replace(/\/$/, '') === t.to : pathname === t.to || pathname.startsWith(t.to + '/'))
   const big = tabs.length >= 6 && tabs.some((t) => t.icon)
@@ -79,7 +69,7 @@ export function SegNav({ label, tabs, className = '' }: { label: string; tabs: N
     )
   }
   return (
-    <nav ref={ref} onScroll={measure} aria-label={label} className={`seg seg-nav ${edge.l ? 'fade-l' : ''} ${edge.r ? 'fade-r' : ''} ${className}`}>
+    <nav aria-label={label} className={`seg seg-nav ${className}`}>
       {tabs.map((t) => {
         const TI = t.icon
         return (
@@ -97,7 +87,6 @@ export function SegNav({ label, tabs, className = '' }: { label: string; tabs: N
   )
 }
 
-/** El contenido de una pestaña entra deslizándose desde el lado al que fuiste (derecha si avanzas, izquierda si retrocedes). */
 export function TabOutlet({ tabs }: { tabs?: { to: string }[] }) {
   const { pathname } = useLocation()
   const idx = tabs ? tabs.reduce((best, t, i) => (pathname === t.to || pathname.startsWith(t.to + '/') ? (best < 0 || t.to.length >= tabs[best].to.length ? i : best) : best), -1) : -1
@@ -107,7 +96,6 @@ export function TabOutlet({ tabs }: { tabs?: { to: string }[] }) {
   return <div key={pathname} className="tab-in" style={{ '--dx': `${dir * 14}px` } as React.CSSProperties}><Outlet /></div>
 }
 
-/** Selector de una opción (filtros, tipo, periodo). Mismo lenguaje que SegNav. */
 export function Segmented<T extends string>({ label, value, options, onChange, tone }: { label: string; value: T; options: { id: T; label: string }[]; onChange: (v: T) => void; tone?: string }) {
   const id = useId()
   const calm = useReducedMotion()
@@ -123,7 +111,6 @@ export function Segmented<T extends string>({ label, value, options, onChange, t
   )
 }
 
-/** ‹ Octubre de 2026 ›  — con salto rápido a "este mes". */
 export function MonthStepper({ month, onChange }: { month: string; onChange: (m: string) => void }) {
   return (
     <div className="stepper">
@@ -135,7 +122,6 @@ export function MonthStepper({ month, onChange }: { month: string; onChange: (m:
   )
 }
 
-/** Sección de lista agrupada (como Ajustes de iOS): título pequeño arriba, filas dentro de una sola superficie. */
 export function Group({ title, aside, footer, children, className = '' }: { title?: ReactNode; aside?: ReactNode; footer?: ReactNode; children: ReactNode; className?: string }) {
   return (
     <section className={`group-sec ${className}`}>
@@ -149,7 +135,6 @@ export function Group({ title, aside, footer, children, className = '' }: { titl
 type RowProps = {
   title: ReactNode
   sub?: ReactNode
-  /** Color del punto/ícono a la izquierda (cualquier var(--token) o hex). */
   tone?: string
   icon?: ReactNode
   value?: ReactNode
@@ -158,12 +143,10 @@ type RowProps = {
   onClick?: () => void
   chevron?: boolean
   muted?: boolean
-  /** Acción a la derecha, fuera del área tocable de la fila (p. ej. «Pagada»). */
   trailing?: ReactNode
   children?: ReactNode
 }
 
-/** Fila de lista: ícono/punto, título, detalle y valor alineado a la derecha. Es un enlace, un botón o texto según se use. */
 export function Row({ title, sub, tone, icon, value, valueTone, to, onClick, chevron, muted, trailing, children }: RowProps) {
   const body = (
     <>
@@ -182,7 +165,6 @@ export function Row({ title, sub, tone, icon, value, valueTone, to, onClick, che
   )
 }
 
-/** Cifra destacada con su etiqueta. Se agrupa en una sola tarjeta con `.stats`. */
 export function Stat({ label, value, tone, note }: { label: string; value: ReactNode; tone?: 'pos' | 'neg'; note?: ReactNode }) {
   return (
     <div className="stat">
@@ -193,7 +175,6 @@ export function Stat({ label, value, tone, note }: { label: string; value: React
   )
 }
 
-/** Interruptor estilo iOS. */
 export function Switch({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
     <button type="button" role="switch" aria-checked={checked} aria-label={label} onClick={() => onChange(!checked)} className="switch" data-on={checked}>
@@ -202,7 +183,6 @@ export function Switch({ checked, onChange, label }: { checked: boolean; onChang
   )
 }
 
-/** Casilla redonda: se llena con un resorte corto al marcarla. */
 export function Chk({ on, tone = 'var(--accent)' }: { on: boolean; tone?: string }) {
   return <span className="chk" data-on={on} style={{ ['--chk' as string]: tone }}><CheckIcon size={13} strokeWidth={3} aria-hidden /></span>
 }

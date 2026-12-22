@@ -1,5 +1,3 @@
-// Abrir la app con huella o Face ID en lugar del PIN. Usa WebAuthn con verificación del usuario: el teléfono
-// pide la huella y solo responde si es la tuya. Igual que el PIN, protege la pantalla de este dispositivo.
 import { b64, unb64 } from './vault'
 import { bioSupported } from './bio'
 
@@ -9,10 +7,9 @@ const DECLINED = 'mw_biolock_no'
 export { bioSupported as bioLockSupported }
 export const bioLockEnrolled = () => { try { return localStorage.getItem(KEY) !== null } catch { return false } }
 export const bioLockDeclined = () => { try { return localStorage.getItem(DECLINED) === '1' } catch { return false } }
-export const declineBioLock = () => { try { localStorage.setItem(DECLINED, '1') } catch { /* sin almacenamiento */ } }
-export const removeBioLock = () => { try { localStorage.removeItem(KEY) } catch { /* sin almacenamiento */ } }
+export const declineBioLock = () => { try { localStorage.setItem(DECLINED, '1') } catch { } }
+export const removeBioLock = () => { try { localStorage.removeItem(KEY) } catch { } }
 
-/** Registra la huella de este dispositivo. Lanza si se cancela o no se puede. */
 export async function enrollBioLock(userName: string): Promise<void> {
   const created = (await navigator.credentials.create({
     publicKey: {
@@ -26,13 +23,12 @@ export async function enrollBioLock(userName: string): Promise<void> {
   })) as PublicKeyCredential | null
   if (!created) throw new Error('cancelado')
   localStorage.setItem(KEY, b64(new Uint8Array(created.rawId)))
-  try { localStorage.removeItem(DECLINED) } catch { /* sin almacenamiento */ }
+  try { localStorage.removeItem(DECLINED) } catch { }
 }
 
-/** Pide la huella. Devuelve true solo si el teléfono verificó al usuario. */
 export async function verifyBioLock(): Promise<boolean> {
   let id: string | null = null
-  try { id = localStorage.getItem(KEY) } catch { /* sin almacenamiento */ }
+  try { id = localStorage.getItem(KEY) } catch { }
   if (!id) return false
   try {
     const got = await navigator.credentials.get({

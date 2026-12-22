@@ -1,4 +1,3 @@
-// Mundito: meridianos que giran + una órbita pequeña. Es el sello de Monterroso World.
 export default function Globe({ size = 28 }: { size?: number }) {
   return (
     <svg className="globe" viewBox="0 0 32 32" width={size} height={size} aria-hidden fill="none" stroke="var(--brass)" strokeWidth="1.4" strokeLinecap="round">

@@ -1,4 +1,3 @@
-/** Puntos suaves: se calculan de lo que ya haces. Nunca restan por lo que no hiciste. */
 export const POINTS = { priority: 10, habit: 5, routine: 15, promise: 8, delivery: 6, checkin: 5, focusPerMin: 1, focusDayCap: 120 } as const
 
 export type XpData = {
@@ -14,7 +13,6 @@ export type DayXp = { total: number; parts: { label: string; n: number; pts: num
 
 const dayOf = (iso: string) => (iso.length > 10 ? new Date(iso).toLocaleDateString('en-CA') : iso)
 
-/** Puntos por día. El enfoque tiene tope diario para no premiar el exceso. */
 export function xpByDay(d: XpData): Map<string, DayXp> {
   const days = new Map<string, Map<string, number>>()
   const add = (day: string | null | undefined, label: string, n = 1) => { if (!day) return; const m = days.get(day) ?? new Map(); m.set(label, (m.get(label) ?? 0) + n); days.set(day, m) }
@@ -36,7 +34,6 @@ export function xpByDay(d: XpData): Map<string, DayXp> {
 
 export const totalXp = (by: Map<string, DayXp>) => [...by.values()].reduce((s, d) => s + d.total, 0)
 
-/** Nivel n empieza en 50·(n−1)². Nivel 1: 0, nivel 2: 50, nivel 3: 200, nivel 4: 450… */
 export function levelOf(xp: number): { level: number; into: number; need: number; pct: number } {
   const level = Math.floor(Math.sqrt(Math.max(0, xp) / 50)) + 1
   const floor = 50 * (level - 1) ** 2, ceil = 50 * level ** 2
@@ -45,7 +42,6 @@ export function levelOf(xp: number): { level: number; into: number; need: number
 
 export const weekXp = (by: Map<string, DayXp>, days: string[]) => days.reduce((s, d) => s + (by.get(d)?.total ?? 0), 0)
 
-/** Puntos disponibles para canjear: lo ganado menos lo ya canjeado. */
 export const balance = (earned: number, claims: { cost: number }[]) => earned - claims.reduce((s, c) => s + c.cost, 0)
 export const canClaim = (bal: number, cost: number) => bal >= cost
 export const pointsToGo = (bal: number, cost: number) => Math.max(0, cost - bal)

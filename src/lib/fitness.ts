@@ -13,13 +13,10 @@ export const SLEEP_GOAL = 8
 
 const r1 = (n: number) => Math.round(n * 10) / 10
 
-/** Primer número de un rango de repeticiones ("8-10" → 8). */
 export const firstNumber = (s: string) => { const m = /\d+/.exec(s); return m ? Number(m[0]) : 10 }
 
-/** Volumen total (repeticiones × peso) de una sesión. */
 export const volume = (entries: Entry[]) => Math.round(entries.reduce((a, e) => a + e.sets.reduce((s, x) => s + x.reps * (x.weight ?? 0), 0), 0))
 
-/** Mejor peso por sesión de un ejercicio, en orden cronológico (para ver el progreso). */
 export function progress(logs: WorkoutLog[], exercise: string): { date: string; best: number }[] {
   const key = exercise.trim().toLowerCase()
   return logs
@@ -32,28 +29,24 @@ export function progress(logs: WorkoutLog[], exercise: string): { date: string; 
     .sort((a, b) => a.date.localeCompare(b.date))
 }
 
-/** Nombres de ejercicios sin repetir (sin distinguir mayúsculas), con la primera escritura vista. */
 export function exerciseNames(logs: WorkoutLog[]): string[] {
   const seen = new Map<string, string>()
   for (const n of logs.flatMap((l) => l.entries.map((e) => e.name.trim())).filter(Boolean)) if (!seen.has(n.toLowerCase())) seen.set(n.toLowerCase(), n)
   return [...seen.values()].sort((a, b) => a.localeCompare(b))
 }
 
-/** Sesiones en los últimos `days` días contando desde `today`. */
 export function sessionsInLast(logs: { performed_on: string }[], today: string, days: number): number {
   const day = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return Math.round(Date.UTC(y, m - 1, d) / 86_400_000) }
   const t = day(today)
   return logs.filter((l) => { const n = t - day(l.performed_on); return n >= 0 && n < days }).length
 }
 
-/** Cambio de peso entre la primera y la última medición. */
 export function weightChange(metrics: BodyMetric[]): number | null {
   if (metrics.length < 2) return null
   const s = [...metrics].sort((a, b) => a.measured_on.localeCompare(b.measured_on))
   return r1(s[s.length - 1].weight_kg - s[0].weight_kg)
 }
 
-/** Limpia las entradas antes de guardarlas: tamaños razonables y números válidos. */
 export function cleanEntries(raw: unknown): Entry[] {
   if (!Array.isArray(raw)) return []
   return raw.slice(0, 40).map((e): Entry | null => {

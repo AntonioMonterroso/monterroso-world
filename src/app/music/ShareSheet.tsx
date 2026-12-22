@@ -13,7 +13,6 @@ const EXPIRY = [{ label: 'Sin caducidad', days: 0 }, { label: '7 días', days: 7
 const state = (l: SongShare) => (l.revoked ? 'Revocado' : l.expires_at && new Date(l.expires_at) < new Date() ? 'Caducado' : 'Activo')
 const publicUrl = (token: string) => `${location.origin}${import.meta.env.BASE_URL}cancion/${token}`
 
-/** Enlace público de solo lectura para una canción o un setlist. Nunca incluye notas de voz. */
 export default function ShareSheet({ open, onClose, kind, id, title }: { open: boolean; onClose: () => void; kind: 'song' | 'setlist'; id: string; title: string }) {
   const db = useTable<SongShare>('song_shares', { col: 'created_at', asc: false })
   const [notes, setNotes] = useState(true)
@@ -49,7 +48,7 @@ export default function ShareSheet({ open, onClose, kind, id, title }: { open: b
           {qr && <img src={qr} alt="Código QR del enlace" width={190} height={190} className="mx-auto rounded-lg" />}
           <p className="break-all rounded-lg px-3 py-2 text-xs" style={{ background: 'var(--bg)', color: 'var(--sky)' }}>{made}</p>
           <div className="flex flex-wrap gap-2">
-            <button className="btn btn-ghost" onClick={async () => { try { await navigator.clipboard.writeText(made); setCopied(true); setTimeout(() => setCopied(false), 1800) } catch { /* sin permiso */ } }}>{copied ? <Check size={16} aria-hidden /> : <Copy size={16} aria-hidden />} {copied ? 'Copiado' : 'Copiar'}</button>
+            <button className="btn btn-ghost" onClick={async () => { try { await navigator.clipboard.writeText(made); setCopied(true); setTimeout(() => setCopied(false), 1800) } catch { } }}>{copied ? <Check size={16} aria-hidden /> : <Copy size={16} aria-hidden />} {copied ? 'Copiado' : 'Copiar'}</button>
             {typeof navigator.share === 'function' && <button className="btn btn-ghost" onClick={() => navigator.share({ text }).catch(() => {})}><Share2 size={16} aria-hidden /> Compartir</button>}
             <a className="btn btn-ghost" href={`mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(text)}`}><Mail size={16} aria-hidden /> Correo</a>
           </div>

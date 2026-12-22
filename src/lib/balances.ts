@@ -4,7 +4,6 @@ import type { Tx } from './finance'
 import { paidTo, type Payment } from './projects'
 import { useTable } from './table'
 
-/** Saldos de todas las cuentas con todo conectado: movimientos, transferencias, préstamos, pagos y metas. */
 export function useBalances() {
   const accounts = useTable<Account>('fin_accounts', { col: 'position', asc: true })
   const txs = useTable<Tx>('fin_transactions', { col: 'tx_date', asc: false })

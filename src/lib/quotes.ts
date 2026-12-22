@@ -1,4 +1,3 @@
-/** Cotizaciones: precios públicos, propuestas por cliente y sus cuentas. Todo en quetzales. */
 export type Feature = { text: string; included: boolean }
 export type Billing = 'once' | 'monthly' | 'both'
 export const BILLING_LABEL: Record<Billing, string> = { once: 'Pago único', monthly: 'Mensualidad', both: 'Ambas opciones' }
@@ -28,17 +27,14 @@ export type Body = { intro: string; sections: Section[]; exclusions: string[]; s
 export type MilestoneStatus = 'todo' | 'doing' | 'done'
 export type Milestone = { id: string; title: string; status: MilestoneStatus; note?: string }
 export type UpdateNote = { id: string; date: string; text: string }
-/** Lo que el cliente ve en su página de seguimiento. */
 export type Progress = { milestones?: Milestone[]; updates?: UpdateNote[]; eta?: string | null; headline?: string }
 export const MILESTONE_STATUS: Record<MilestoneStatus, string> = { todo: 'Por hacer', doing: 'En curso', done: 'Listo' }
 export const MILESTONE_TEMPLATE = ['Reunión inicial', 'Diseño y contenido', 'Construcción', 'Pruebas', 'Capacitación', 'Entrega']
-/** Porcentaje del proyecto: cada hito listo cuenta completo y el que está en curso, la mitad. */
 export function progressPct(ms: Pick<Milestone, 'status'>[] | undefined): number {
   if (!ms || ms.length === 0) return 0
   const pts = ms.reduce((s, m) => s + (m.status === 'done' ? 1 : m.status === 'doing' ? 0.5 : 0), 0)
   return Math.round((pts / ms.length) * 100)
 }
-/** El hito que sigue: el que está en curso o, si no hay, el primero pendiente. */
 export const nextMilestone = (ms: Milestone[] | undefined) => ms?.find((m) => m.status === 'doing') ?? ms?.find((m) => m.status === 'todo')
 export type Quote = { id: string; number: string; title: string; client_name: string; client_contact: string | null; template: Template; status: Status; lines: Line[]; iva: IvaMode; upfront_pct: number; valid_until: string | null; body: Body; shared: boolean; share_token: string | null; project_id: string | null; progress?: Progress; created_at?: string }
 
@@ -50,11 +46,9 @@ export const TEMPLATE_LABEL: Record<Template, string> = { web: 'Página o sistem
 const r2 = (n: number) => Math.round(n * 100) / 100
 export const uid = () => crypto.randomUUID().slice(0, 8)
 
-// ───────── Cuentas ─────────
 export type Amt = { base: number; iva: number; total: number }
 export type Totals = { once: Amt; month: Amt; year: Amt }
 export const lineTotal = (l: Pick<Line, 'qty' | 'unit'>) => r2(Math.max(0, Number(l.qty) || 0) * Math.max(0, Number(l.unit) || 0))
-/** Una línea cuenta si es obligatoria o si la activaste (las opcionales empiezan apagadas). */
 export const lineOn = (l: Line) => !l.optional || l.on === true
 
 function amt(sum: number, iva: IvaMode): Amt {
@@ -63,13 +57,11 @@ function amt(sum: number, iva: IvaMode): Amt {
   if (iva === 'included') { const base = r2(s / (1 + IVA_RATE)); return { base, iva: r2(s - base), total: s } }
   return { base: s, iva: 0, total: s }
 }
-/** Totales por periodo: lo que se paga una vez, cada mes y cada año. El IVA es opcional y se decide por propuesta. */
 export function totalsOf(lines: Line[], iva: IvaMode): Totals {
   const by = (p: Period) => lines.filter((l) => l.period === p && lineOn(l)).reduce((s, l) => s + lineTotal(l), 0)
   return { once: amt(by('once'), iva), month: amt(by('month'), iva), year: amt(by('year'), iva) }
 }
 
-/** Estructura de pagos de lo que se paga una vez: un porcentaje al iniciar y el resto al entregar. */
 export function paymentPlan(once: number, upfrontPct: number): { label: string; pct: number; amount: number }[] {
   if (!(once > 0)) return []
   const pct = Math.min(100, Math.max(0, Math.round(upfrontPct)))
@@ -79,7 +71,6 @@ export function paymentPlan(once: number, upfrontPct: number): { label: string; 
   return [{ label: 'Al confirmar', pct, amount: first }, { label: 'Al entregar', pct: 100 - pct, amount: r2(once - first) }]
 }
 
-/** Número consecutivo por año: COT-2026-001. */
 export function nextNumber(existing: string[], year: number): string {
   const re = new RegExp(`^COT-${year}-(\\d+)$`)
   const max = existing.reduce((m, n) => { const x = re.exec(n); return x ? Math.max(m, Number(x[1])) : m }, 0)
@@ -98,7 +89,6 @@ export function newToken(): string {
 }
 export const isToken = (t: string) => /^[A-Za-z0-9_-]{16,64}$/.test(t)
 
-// ───────── Propuesta guiada: qué paquete recomendar según lo que quiere lograr ─────────
 export type Goal = 'found' | 'booking' | 'control' | 'accounting' | 'domain' | 'other'
 export const GOALS: { id: Goal; label: string; why: string }[] = [
   { id: 'found', label: 'Que me encuentren en internet', why: 'Una página clara con tus servicios, tu ubicación y un botón de WhatsApp hace que quien te busca te encuentre y te escriba.' },
@@ -108,7 +98,6 @@ export const GOALS: { id: Goal; label: string; why: string }[] = [
   { id: 'domain', label: 'Tener mi propio dominio (.com)', why: 'Un .com a tu nombre se ve serio y se recuerda fácil.' },
   { id: 'other', label: 'Otra cosa', why: 'Cuéntame y lo pensamos juntos.' },
 ]
-/** Recomienda un paquete según lo que la persona quiere lograr: lo más completo que necesita, sin pasarse. */
 export function recommendPkg(goals: Goal[], pkgs: Pkg[]): Pkg | undefined {
   const sorted = [...pkgs].sort((a, b) => a.position - b.position)
   const closed = sorted.filter((p) => p.kind === 'closed')
@@ -121,18 +110,14 @@ export function recommendPkg(goals: Goal[], pkgs: Pkg[]): Pkg | undefined {
 
 export const waLink = (phone: string, text: string) => `https://wa.me/${phone.replace(/\D/g, '')}?text=${encodeURIComponent(text)}`
 
-// ───────── Página pública: elegir paquete y extras ─────────
 export type Choice = { pkg?: Pkg; extras: Extra[] }
-/** Lo que pagaría alguien que elige un paquete y algunos extras: una vez, cada mes y cada año. */
 export function pickTotals(p: Choice & { mode?: PayMode }): { once: number; month: number; year: number } {
   const t = totalsOf(linesFromPick(p), 'none')
   return { once: t.once.total, month: t.month.total, year: t.year.total }
 }
 
-/** Cómo se cobra un paquete: pago único, mensualidad (con activación) o las dos para que el cliente elija. */
 export const billingOf = (p: Pkg): Billing => p.billing ?? 'monthly'
 export type PayMode = 'once' | 'monthly'
-/** Las opciones de pago de un paquete, listas para mostrar. */
 export function payOptions(p: Pkg): { mode: PayMode; once: number; setup: number; monthly: number }[] {
   const b = billingOf(p)
   const out: { mode: PayMode; once: number; setup: number; monthly: number }[] = []
@@ -140,7 +125,6 @@ export function payOptions(p: Pkg): { mode: PayMode; once: number; setup: number
   if (b === 'monthly' || b === 'both' || out.length === 0) out.push({ mode: 'monthly', once: 0, setup: Number(p.setup_fee), monthly: Number(p.monthly_fee) })
   return out
 }
-/** Las líneas de una propuesta que salen de un paquete y sus extras. En paquetes de "ambas opciones", `mode` dice cuál se cobra. */
 export function linesFromPick(p: Choice & { mode?: PayMode }): Line[] {
   const out: Line[] = []
   if (p.pkg) {
@@ -156,7 +140,6 @@ export function linesFromPick(p: Choice & { mode?: PayMode }): Line[] {
   return out
 }
 
-// ───────── Contenido de arranque ─────────
 const f = (text: string, included = true): Feature => ({ text, included })
 export const DEFAULT_PAGE: PageData = {
   brand: 'Monterroso Dev Studio',

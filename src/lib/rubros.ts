@@ -1,7 +1,5 @@
 import type { Body, Template } from './quotes'
 
-/** Plantillas de propuesta por rubro: el mismo documento formal, con la introducción y los puntos que ese negocio necesita oír.
- *  Sin garantías ni promesas inventadas; precios siempre en quetzales desde tu catálogo. */
 export type Rubro = { id: string; label: string; template: Template; title: string; match: RegExp; intro: string; needs: string[] }
 
 export const RUBROS: Rubro[] = [
@@ -19,10 +17,8 @@ export const RUBROS: Rubro[] = [
     needs: ['Catálogo con fotos, precios y existencias', 'Pedido por WhatsApp con el carrito armado', 'Ofertas y productos destacados', 'Formas de pago y de entrega', 'Agregar y quitar productos tú mismo'] },
 ]
 
-/** El rubro que mejor calza con lo que tienes anotado del cliente (o null). */
 export const rubroFor = (text: string | null | undefined) => (text ? RUBROS.find((r) => r.match.test(text)) ?? null : null)
 
-/** Arma el contenido de la propuesta para ese rubro a partir de la plantilla base. */
 export function bodyForRubro(base: Body, r: Rubro): Body {
   return { ...base, intro: r.intro, sections: [{ title: `Lo que tu ${r.label.split(' o ')[0].toLowerCase()} necesita`, items: [...r.needs] }, ...base.sections] }
 }

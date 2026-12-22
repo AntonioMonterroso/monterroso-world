@@ -19,7 +19,6 @@ export default function RoutineEditor() {
 
   const r = routines.rows.find((x) => x.id === id)
   const steps = stepsDb.rows.filter((s) => s.routine_id === id).sort((a, b) => a.position - b.position)
-  // Orden mientras arrastras; al soltar se guarda
   const [order, setOrder] = useState<string[]>([])
   const [dragging, setDragging] = useState(false)
   const key = steps.map((s) => `${s.id}:${s.position}`).join(',')
@@ -38,7 +37,6 @@ export default function RoutineEditor() {
     await Promise.all([stepsDb.update(a.id, { position: b.position }), stepsDb.update(b.id, { position: a.position })])
   }
 
-  // El recordatorio diario es un evento repetitivo: usa los avisos push que ya tienes
   const eventFields = (x: Pick<Routine, 'name' | 'start_min' | 'days'>) => ({
     title: x.name, action: `Empieza ${x.name}`, start_min: x.start_min ?? 0,
     repeat: x.days.length === 7 ? 'daily' : 'weekly', weekdays: x.days.length === 7 ? [] : x.days, alerts: [10, 0],

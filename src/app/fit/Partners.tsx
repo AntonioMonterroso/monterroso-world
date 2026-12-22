@@ -8,6 +8,7 @@ import { hashPin, newToken, shareUrl, tokenHash } from '../../lib/share'
 import { useTable } from '../../lib/table'
 import { Empty, ErrorBar, chip } from '../money/shared'
 import { PageHeader } from '../../components/ui'
+import Select from '../../components/Select'
 
 const EXPIRY = [{ label: 'Sin caducidad', days: 0 }, { label: '7 días', days: 7 }, { label: '30 días', days: 30 }, { label: '90 días', days: 90 }]
 
@@ -68,7 +69,7 @@ function Created({ url, hasPin, partner, onDone }: { url: string; hasPin: boolea
       {qr && <img src={qr} alt="Código QR del enlace para compartir" width={200} height={200} className="mx-auto rounded-lg" />}
       <p className="break-all rounded-lg px-3 py-2 text-xs" style={{ background: 'var(--bg)', color: 'var(--sky)' }}>{url}</p>
       <div className="flex flex-wrap gap-2">
-        <button className="btn btn-ghost" onClick={async () => { try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 1800) } catch { /* sin permiso */ } }}>{copied ? <Check size={16} aria-hidden /> : <Copy size={16} aria-hidden />} {copied ? 'Copiado' : 'Copiar'}</button>
+        <button className="btn btn-ghost" onClick={async () => { try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 1800) } catch { } }}>{copied ? <Check size={16} aria-hidden /> : <Copy size={16} aria-hidden />} {copied ? 'Copiado' : 'Copiar'}</button>
         {typeof navigator.share === 'function' && <button className="btn btn-ghost" onClick={() => navigator.share({ text }).catch(() => {})}><Share2 size={16} aria-hidden /> Compartir</button>}
         <a className="btn btn-ghost" href={`mailto:?subject=${encodeURIComponent('Tu panel de entrenamiento')}&body=${encodeURIComponent(text)}`}><Mail size={16} aria-hidden /> Por correo</a>
       </div>
@@ -139,7 +140,7 @@ export default function Partners() {
 
             {workouts.rows.length > 0 && (
               <div className="flex flex-wrap items-center gap-2">
-                <select className="field !w-auto max-w-full" value={wid} onChange={(e) => setWid(e.target.value)} aria-label="Rutina para entrenar juntos"><option value="">Entrenar juntos…</option>{workouts.rows.map((w) => <option key={w.id} value={w.id}>{w.title}</option>)}</select>
+                <Select className="field !w-auto max-w-full" value={wid} onChange={(e) => setWid(e.target.value)} aria-label="Rutina para entrenar juntos"><option value="">Entrenar juntos…</option>{workouts.rows.map((w) => <option key={w.id} value={w.id}>{w.title}</option>)}</Select>
                 {wid && <Link to={`/app/ejercicio/entrenar/${wid}?con=${partner.id}`} className="btn btn-ghost"><Play size={16} aria-hidden /> Empezar</Link>}
               </div>
             )}

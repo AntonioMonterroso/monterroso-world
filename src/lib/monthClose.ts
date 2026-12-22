@@ -1,6 +1,5 @@
 import { getSettings, patchSettings } from './settings'
 
-/** Cierre del mes: una foto de cómo terminó (lo que entró, salió, se ahorró y quedó por cobrar). Se guarda en tus ajustes. */
 export type Close = { month: string; income: number; expense: number; left: number; saved: number; pending: number; clients: number; paidClients: number; closedAt: string }
 const r2 = (n: number) => Math.round(n * 100) / 100
 
@@ -8,7 +7,6 @@ export function buildClose(o: { month: string; income: number; expense: number; 
   const d = o.now ?? new Date()
   return { month: o.month, income: r2(o.income), expense: r2(o.expense), left: r2(o.income - o.expense), saved: r2(o.saved), pending: r2(o.pending), clients: o.clients, paidClients: o.paidClients, closedAt: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 }
-/** Una frase amable que resume cómo te fue (nunca regaña). */
 export function closeNote(c: Close): string {
   if (c.income === 0 && c.expense === 0) return 'Mes sin movimientos registrados.'
   if (c.left > 0) return `Te sobraron ${c.left.toFixed(2)} quetzales este mes${c.saved > 0 ? ` y apartaste ${c.saved.toFixed(2)} para tu ahorro` : ''}. ¡Buen cierre!`

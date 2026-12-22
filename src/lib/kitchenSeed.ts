@@ -1,6 +1,5 @@
 import type { Ingredient, Meal, PantryItem, Recipe } from './kitchen'
 
-/** Lo que había en casa cuando se armó el recetario. Se carga una sola vez; luego se maneja desde Despensa. */
 export const SEED_PANTRY: Omit<PantryItem, 'id' | 'notes'>[] = ([
   ['Proteínas', ['Pechuga de pollo', 'Carne molida', 'Atún']],
   ['Lácteos y huevos', ['Huevos', 'Queso panela', 'Requesón', 'Yogurt griego']],
@@ -21,7 +20,6 @@ const r = (title: string, meal: Meal, minutes: number, servings: number, ingredi
   ({ title, meal, minutes, servings, ingredients, steps, tips })
 
 export const SEED_RECIPES: Seed[] = [
-  // ─── Desayunos ───
   r('Huevos rancheros', 'desayuno', 15, 2, [
     i('4 huevos', 'Huevos'), i('4 tortillas de harina', 'Tortillas de harina'), i('1 taza de salsa ranchera', 'Salsa Natura ranchera'),
     i('1/2 lata de frijol', 'Frijol en lata'), i('50 g de queso panela', 'Queso panela'), i('Cilantro picado', 'Cilantro', true), i('Aceite de aguacate', 'Aceite de aguacate'), ...sp(),
@@ -119,7 +117,6 @@ export const SEED_RECIPES: Seed[] = [
     'Sirve de inmediato.',
   ]),
 
-  // ─── Almuerzos ───
   r('Pollo al ajillo con champiñones y tallarín', 'almuerzo', 35, 3, [
     i('2 pechugas en cubos', 'Pechuga de pollo'), i('250 g de champiñones en láminas', 'Champiñones'), i('6 dientes de ajo en láminas', 'Ajo'),
     i('1/2 taza de vino blanco', 'Vino blanco'), i('1 cdta de consomé', 'Consomé'), i('Tomillo', 'Tomillo'), i('250 g de tallarín', 'Tallarín'),
@@ -273,7 +270,6 @@ export const SEED_RECIPES: Seed[] = [
     'Mezcla con la pasta y termina con un hilo de aceite extra virgen.',
   ]),
 
-  // ─── Cenas ───
   r('Tostadas de picadillo', 'cena', 30, 4, [
     i('8 tostadas', 'Tostadas'), i('300 g de carne molida', 'Carne molida'), i('1 tomate picado', 'Tomate'), i('1/2 cebolla picada', 'Cebolla'),
     i('1/2 taza de arvejas', 'Arvejas'), i('1 lata de frijol', 'Frijol en lata'), i('Cilantro', 'Cilantro'), i('Queso panela', 'Queso panela'),
@@ -344,7 +340,6 @@ export const SEED_RECIPES: Seed[] = [
     'Tuesta el pan y arma con tomate.',
   ]),
 
-  // ─── Sopas ───
   r('Sopa de pollo con fideo y verduras', 'sopa', 35, 4, [
     i('1 pechuga', 'Pechuga de pollo'), i('1 sobre de sopa Maggi de pollo con fideos', 'Sopa Maggi de pollo con fideos'), i('1 rama de apio', 'Apio'),
     i('1/2 brócoli', 'Brócoli'), i('1/2 cebolla', 'Cebolla'), i('1 tomate', 'Tomate'), i('Cilantro', 'Cilantro'), i('1 hoja de laurel', 'Laurel'), i('Limón', 'Limón', true),
@@ -383,7 +378,6 @@ export const SEED_RECIPES: Seed[] = [
     'Sirve sobre las tiras de tostada con panela, pollo, yogurt y cilantro.',
   ]),
 
-  // ─── Rápidas ───
   r('Ensalada de macarrón con atún', 'rapida', 20, 4, [
     i('250 g de macarrón', 'Macarrón'), i('2 latas de atún', 'Atún'), i('3 cdas de mayonesa', 'Mayonesa'), i('2 cdas de yogurt griego', 'Yogurt griego'),
     i('2 ramas de apio picado', 'Apio'), i('1/4 de cebolla picada', 'Cebolla'), i('1/2 taza de arvejas cocidas', 'Arvejas'),
@@ -416,7 +410,6 @@ export const SEED_RECIPES: Seed[] = [
     'Saltea el brócoli 2 minutos con sal y pimienta. Pepitoria encima.',
   ]),
 
-  // ─── Postres ───
   r('Gelatina de yogurt con fresa', 'postre', 15, 6, [
     i('1 sobre (7 g) de gelatina sin sabor', 'Gelatina sin sabor'), i('2 tazas de yogurt griego', 'Yogurt griego'), i('3 cdas de miel', 'Miel'),
     i('1/2 taza de mermelada de fresa', 'Mermelada de fresa'), i('1/4 taza de agua', null),
@@ -444,7 +437,6 @@ export const SEED_RECIPES: Seed[] = [
     'Endulza y sirve caliente.',
   ]),
 
-  // ─── Extras ───
   r('Cebolla curtida', 'extra', 10, 8, [
     i('2 cebollas en aros finos', 'Cebolla'), i('1 taza de vinagre blanco', 'Vinagre blanco'), i('1/2 taza de agua', null), i('1 cdta de sal', 'Sal'),
     i('1 cdta de azúcar', 'Azúcar'), i('1 cdta de orégano', 'Orégano'), i('2 hojas de laurel', 'Laurel'), i('6 pimientas enteras', 'Pimienta negra entera'),

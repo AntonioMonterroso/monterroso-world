@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from './supabase'
 
-/** CRUD genérico sobre una tabla con actualización optimista y sincronización en vivo. */
 export function useTable<T extends { id: string }>(table: string, order: { col: string; asc?: boolean } = { col: 'created_at', asc: true }) {
   const [rows, setRows] = useState<T[]>([])
   const [loading, setLoading] = useState(true)

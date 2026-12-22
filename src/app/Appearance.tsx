@@ -7,7 +7,6 @@ import { localISO } from '../lib/time'
 
 const MODES: { id: Mode; label: string }[] = [{ id: 'claro', label: 'Claro' }, { id: 'oscuro', label: 'Oscuro' }, { id: 'auto', label: 'Automático' }]
 
-/** Apariencia: claro, oscuro o seguir al teléfono, y una paleta. El color de las tres áreas no cambia. */
 export default function AppearancePage() {
   const [a, setA] = useState<Appearance>(() => readLocal())
   useEffect(() => { setA(readLocal()) }, [])

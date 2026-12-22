@@ -21,7 +21,6 @@ function loadApi(): Promise<YTApi> {
   return apiPromise
 }
 
-/** Reproductor de YouTube (sin cookies) que permite leer el minuto actual para tomar notas. */
 export default function YouTubePlayer({ videoId, start, handle }: { videoId: string; start: number; handle: React.MutableRefObject<PlayerHandle | null> }) {
   const host = useRef<HTMLDivElement>(null)
   const [failed, setFailed] = useState(false)
@@ -37,7 +36,7 @@ export default function YouTubePlayer({ videoId, start, handle }: { videoId: str
       player = new YT.Player(mount, { videoId, host: 'https://www.youtube-nocookie.com', width: '100%', height: '100%', playerVars: { rel: 0, modestbranding: 1, playsinline: 1, start } })
       handle.current = { time: () => player?.getCurrentTime() ?? 0, seek: (s) => { player?.seekTo(s, true); player?.playVideo() } }
     }).catch(() => { if (alive) setFailed(true) })
-    return () => { alive = false; handle.current = null; try { player?.destroy() } catch { /* ya destruido */ } }
+    return () => { alive = false; handle.current = null; try { player?.destroy() } catch { } }
   }, [videoId, start, handle])
 
   if (failed) {

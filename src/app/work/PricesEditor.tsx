@@ -7,6 +7,7 @@ import { BILLING_LABEL, PERIOD_LABEL, billingOf, type Billing, type Example, typ
 import { money } from '../../lib/projects'
 import { Empty, ErrorBar, toNum } from '../money/shared'
 import { profile } from '../../lib/profile'
+import Select from '../../components/Select'
 
 const publicUrl = () => `${profile.site}#precios`
 
@@ -49,7 +50,6 @@ function Examples({ rows, onChange }: { rows: Example[]; onChange: (r: Example[]
   )
 }
 
-/** Editor de lo que se muestra en tu página pública de precios. */
 export default function PricesEditor() {
   const c = useCatalog()
   const [p, setP] = useState<PD | null>(null)
@@ -102,7 +102,7 @@ export default function PricesEditor() {
     setE(null)
   }
   const savePage = async () => { if (!pg) return; await c.savePage({ ...pg, validity_days: Math.max(1, Math.round(Number(pg.validity_days) || 15)), phone: pg.phone.replace(/\D/g, '') }); setPg(null) }
-  const copy = async () => { try { await navigator.clipboard.writeText(publicUrl()); setCopied(true); setTimeout(() => setCopied(false), 2500) } catch { /* sin permiso */ } }
+  const copy = async () => { try { await navigator.clipboard.writeText(publicUrl()); setCopied(true); setTimeout(() => setCopied(false), 2500) } catch { } }
 
   const rubros = [...new Set(c.pkgs.rows.map((x) => x.category?.trim() || ''))].sort((a, b) => (a === '' ? 1 : b === '' ? -1 : a.localeCompare(b, 'es')))
 
@@ -140,7 +140,6 @@ export default function PricesEditor() {
 
       {c.loading && c.pkgs.rows.length === 0 && <Empty title="Cargando…" text="Un momento." />}
 
-      {/* Paquete */}
       <Sheet open={Boolean(p)} title={p?.id ? 'Editar paquete' : 'Nuevo paquete'} onClose={() => setP(null)}>
         {p && (
           <div className="grid gap-4">
@@ -185,7 +184,6 @@ export default function PricesEditor() {
         )}
       </Sheet>
 
-      {/* Extra */}
       <Sheet open={Boolean(e)} title={e?.id ? 'Editar extra' : 'Nuevo extra'} onClose={() => setE(null)}>
         {e && (
           <div className="grid gap-4">
@@ -193,7 +191,7 @@ export default function PricesEditor() {
             <label className="grid gap-2 text-sm">Detalle<textarea className="field py-3" rows={3} value={e.detail} maxLength={400} onChange={(ev) => setE({ ...e, detail: ev.target.value })} /></label>
             <div className="grid grid-cols-2 gap-3">
               <label className="grid gap-2 text-sm">Monto<input className="field" inputMode="decimal" value={e.amount} onChange={(ev) => setE({ ...e, amount: ev.target.value })} placeholder="0.00" /></label>
-              <label className="grid gap-2 text-sm">Cada<select className="field" value={e.period} onChange={(ev) => setE({ ...e, period: ev.target.value as Period })}>{(Object.keys(PERIOD_LABEL) as Period[]).map((k) => <option key={k} value={k}>{PERIOD_LABEL[k]}</option>)}</select></label>
+              <label className="grid gap-2 text-sm">Cada<Select className="field" value={e.period} onChange={(ev) => setE({ ...e, period: ev.target.value as Period })}>{(Object.keys(PERIOD_LABEL) as Period[]).map((k) => <option key={k} value={k}>{PERIOD_LABEL[k]}</option>)}</Select></label>
             </div>
             <label className="flex items-center justify-between gap-3 text-sm"><span>Es un monto aproximado (≈)</span><Switch checked={e.approx} onChange={(v) => setE({ ...e, approx: v })} label="Aproximado" /></label>
             <label className="flex items-center justify-between gap-3 text-sm"><span>Visible en la página pública</span><Switch checked={e.published} onChange={(v) => setE({ ...e, published: v })} label="Visible" /></label>
@@ -206,7 +204,6 @@ export default function PricesEditor() {
         )}
       </Sheet>
 
-      {/* Textos de la página */}
       <Sheet open={Boolean(pg)} title="Textos de la página" onClose={() => setPg(null)}>
         {pg && (
           <div className="grid gap-4">

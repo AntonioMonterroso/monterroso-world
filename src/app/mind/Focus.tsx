@@ -20,13 +20,13 @@ const DURATIONS = [15, 25, 45, 50]
 const SOUNDS: { id: AmbientKind; label: string }[] = [{ id: 'off', label: 'Silencio' }, { id: 'brown', label: 'Ruido marrón' }, { id: 'rain', label: 'Lluvia' }]
 
 const load = (): Run | null => { try { const r = localStorage.getItem(KEY); return r ? (JSON.parse(r) as Run) : null } catch { return null } }
-const store = (r: Run | null) => { try { if (r) localStorage.setItem(KEY, JSON.stringify(r)); else localStorage.removeItem(KEY) } catch { /* sin almacenamiento */ } }
+const store = (r: Run | null) => { try { if (r) localStorage.setItem(KEY, JSON.stringify(r)); else localStorage.removeItem(KEY) } catch { } }
 
 const LONG_EVERY = 4
 const BREAK_TIPS = ['Ponte de pie y estira la espalda.', 'Toma un vaso de agua.', 'Mira algo lejano por 20 segundos.', 'Camina un poco, aunque sea por la casa.', 'Suelta los hombros y respira hondo tres veces.']
 const dayKey = () => new Date().toLocaleDateString('en-CA')
 const loadRounds = (): number => { try { const r = JSON.parse(localStorage.getItem('mw_focus_rounds') || 'null') as { d: string; n: number } | null; return r && r.d === dayKey() ? r.n : 0 } catch { return 0 } }
-const bumpRounds = (): number => { const n = loadRounds() + 1; try { localStorage.setItem('mw_focus_rounds', JSON.stringify({ d: dayKey(), n })) } catch { /* sin almacenamiento */ } return n }
+const bumpRounds = (): number => { const n = loadRounds() + 1; try { localStorage.setItem('mw_focus_rounds', JSON.stringify({ d: dayKey(), n })) } catch { } return n }
 
 const startTipSeed = (t: number) => (t / 60000) % 5
 
@@ -61,13 +61,11 @@ export default function Focus() {
   const left = run ? (run.status === 'paused' ? run.pausedLeft : run.status === 'running' ? remainingSeconds(run.endAt, now) : 0) : 0
   const total = run ? run.plannedMin * 60 : 0
 
-  // Título de la pestaña con el tiempo
   useEffect(() => {
     if (run?.status === 'running' || run?.status === 'paused') document.title = `${mmss(left)} · ${run.mode === 'focus' ? 'Enfoque' : 'Pausa'}`
     return () => { document.title = 'Monterroso World | Desarrollador web y músico' }
   }, [run?.status, run?.mode, left])
 
-  // Pantalla encendida y sonido mientras corre
   useEffect(() => {
     if (run?.status !== 'running') return
     let lock: WakeLockSentinel | null = null
@@ -110,7 +108,6 @@ export default function Focus() {
     setRun({ mode, status: 'running', task: mode === 'focus' ? (keepTask || task.trim()) : '', plannedMin: mins, startedAt: t, endAt: t + mins * 60_000, pausedLeft: 0, distractions: 0, sound, companion, saved: false, actualMin: 0, completed: false })
   }
 
-  // Viene de «Estoy abrumado»: arranca una ronda corta con la cosa elegida
   useEffect(() => {
     const t = sp.get('tarea')
     if (!t || run) return
@@ -150,7 +147,6 @@ export default function Focus() {
 
   if (sessions.loading) return <div className="grid h-48 place-items-center"><Loader2 className="animate-spin" aria-label="Cargando" /></div>
 
-  // ───────── En marcha (pantalla completa, sin distracciones) ─────────
   if (run && run.status !== 'finished') {
     const isFocus = run.mode === 'focus'
     return (
@@ -198,7 +194,6 @@ export default function Focus() {
     )
   }
 
-  // ───────── Terminó ─────────
   if (run && run.status === 'finished') {
     const isFocus = run.mode === 'focus'
     return (
@@ -259,7 +254,6 @@ export default function Focus() {
     )
   }
 
-  // ───────── Preparar ─────────
   const open = pr.tasks.filter((t) => !t.done)
   return (
     <div>

@@ -5,7 +5,6 @@ import Sheet from './Sheet'
 
 type Props = { open: boolean; onClose: () => void; priorities: string[]; dump: (lines: string[]) => Promise<void> }
 
-/** Tres pasos cortos para cuando todo pesa: respirar, soltar lo que tienes en la cabeza y elegir UNA cosa de 2 minutos. */
 export default function OverwhelmSheet({ open, onClose, priorities, dump }: Props) {
   const nav = useNavigate()
   const [step, setStep] = useState(0)

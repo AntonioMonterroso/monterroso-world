@@ -13,7 +13,6 @@ type Base = 'month' | 'avg' | 'fixed' | 'custom'
 const TONE: Record<Bucket['kind'], string> = { spend: 'var(--personal)', save: 'var(--pos)', give: 'var(--sky)', free: 'var(--accent)' }
 const GIVE = /iglesia|diezmo|ofrenda/i
 
-/** Calculadora de reparto: de tu ingreso, cuánto va a gastos, ahorro, ofrendas y gustos, y cómo vas contra eso. */
 export default function Calculator({ embedded = false }: { embedded?: boolean } = {}) {
   const txs = useTable<Tx>('fin_transactions', { col: 'tx_date', asc: false })
   const subs = useTable<Sub>('subscriptions', { col: 'next_due', asc: true })

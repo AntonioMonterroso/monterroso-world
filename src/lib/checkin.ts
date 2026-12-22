@@ -4,7 +4,6 @@ import { dayNum, isoFromNum } from './recur'
 import { useTable } from './table'
 import { localISO } from './time'
 
-/** Registro del día (energía, ánimo, lo mejor y lo que queda para mañana). */
 export function useCheckins() {
   const db = useTable<Checkin>('day_checkins', { col: 'day', asc: false })
   const today = localISO()

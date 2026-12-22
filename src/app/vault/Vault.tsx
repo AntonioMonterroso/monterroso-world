@@ -24,7 +24,6 @@ export default function Vault() {
 
   if (meta === undefined) return <div className="grid h-48 place-items-center"><Loader2 className="animate-spin" aria-label="Cargando" /></div>
 
-  // El código de recuperación nuevo se muestra antes de entrar
   if (code) return <RecoveryScreen code={code} onDone={() => { setCode(null); if (pending) { unlockVault(pending); setPending(null) } }} />
 
   if (!meta) return (

@@ -1,4 +1,4 @@
-import { Check, ExternalLink, Loader2, MapPin, Plus, Star, Trash2 } from 'lucide-react'
+import { Check, ExternalLink, Loader2, MapPin, Pencil, Plus, Star, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import Sheet from '../../components/Sheet'
@@ -7,6 +7,7 @@ import { useTable } from '../../lib/table'
 import { localISO } from '../../lib/time'
 import { Empty, ErrorBar, chip } from '../money/shared'
 import { PageHeader } from '../../components/ui'
+import Select from '../../components/Select'
 
 type PDraft = { id?: string; name: string; category: string; status: 'want' | 'visited'; address: string; url: string; notes: string; rating: number; visited_on: string; trip_id: string }
 type TDraft = { id?: string; name: string; start_date: string; end_date: string; notes: string }
@@ -57,9 +58,9 @@ export default function Places() {
       <section className="mt-6" aria-labelledby="viajes">
         <div className="flex items-center justify-between"><h2 id="viajes" className="font-display text-2xl">Viajes y salidas</h2><button className="min-h-11 text-sm underline" style={{ color: 'var(--ink-soft)' }} onClick={() => { setErr(''); setT(blankT()) }}>+ Nuevo</button></div>
         {trips.rows.length === 0 ? <p className="mt-2 text-sm" style={{ color: 'var(--ink-soft)' }}>Agrupa lugares por viaje o salida (un fin de semana, una gira, un cumpleaños).</p> : (
-          <div className="mt-3 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Viaje">
+          <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Viaje">
             <button aria-pressed={!trip} onClick={() => setTrip('')} className="min-h-11 shrink-0 rounded-full border px-4 text-sm" style={chip(!trip)}>Todos</button>
-            {trips.rows.map((x) => <span key={x.id} className="flex shrink-0 items-center"><button aria-pressed={trip === x.id} onClick={() => setTrip(trip === x.id ? '' : x.id)} className="min-h-11 rounded-l-full border px-4 text-sm" style={chip(trip === x.id)}>{x.name}{x.start_date && <span style={{ opacity: 0.7 }}> · {x.start_date.slice(5)}</span>}</button><button className="min-h-11 rounded-r-full border border-l-0 px-3 text-xs" style={{ borderColor: 'var(--line)', color: 'var(--ink-faint)' }} aria-label={`Editar ${x.name}`} onClick={() => { setErr(''); setT({ id: x.id, name: x.name, start_date: x.start_date ?? '', end_date: x.end_date ?? '', notes: x.notes ?? '' }) }}>✎</button></span>)}
+            {trips.rows.map((x) => <span key={x.id} className="flex shrink-0 items-center"><button aria-pressed={trip === x.id} onClick={() => setTrip(trip === x.id ? '' : x.id)} className="min-h-11 rounded-l-full border px-4 text-sm" style={chip(trip === x.id)}>{x.name}{x.start_date && <span style={{ opacity: 0.7 }}> · {x.start_date.slice(5)}</span>}</button><button className="min-h-11 rounded-r-full border border-l-0 px-3 text-xs" style={{ borderColor: 'var(--line)', color: 'var(--ink-faint)' }} aria-label={`Editar ${x.name}`} onClick={() => { setErr(''); setT({ id: x.id, name: x.name, start_date: x.start_date ?? '', end_date: x.end_date ?? '', notes: x.notes ?? '' }) }} title="Cambia el nombre, las fechas o las notas de este viaje"><Pencil size={14} aria-hidden /></button></span>)}
           </div>
         )}
       </section>
@@ -67,7 +68,7 @@ export default function Places() {
       <div className="mt-5 flex flex-wrap gap-2" role="group" aria-label="Estado">
         {([['all', 'Todos'], ['want', 'Por visitar'], ['visited', 'Visitados']] as const).map(([v, l]) => <button key={v} aria-pressed={status === v} onClick={() => setStatus(v)} className="min-h-11 rounded-full border px-4 text-sm" style={chip(status === v)}>{l}</button>)}
       </div>
-      {cats.length > 1 && <div className="mt-2 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Categoría">{cats.map((c) => <button key={c} aria-pressed={cat === c} onClick={() => setCat(cat === c ? '' : c)} className="min-h-11 shrink-0 rounded-full border px-3 text-sm" style={chip(cat === c, 'var(--sky)')}>{c}</button>)}</div>}
+      {cats.length > 1 && <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Categoría">{cats.map((c) => <button key={c} aria-pressed={cat === c} onClick={() => setCat(cat === c ? '' : c)} className="min-h-11 shrink-0 rounded-full border px-3 text-sm" style={chip(cat === c, 'var(--sky)')}>{c}</button>)}</div>}
 
       {places.loading ? <div className="grid h-40 place-items-center"><Loader2 className="animate-spin" aria-label="Cargando" /></div> : places.rows.length === 0 ? (
         <Empty title="Lugares que quieres conocer" text="Cafés, estudios de música, iglesias, restaurantes. Guárdalos con su dirección, abre el mapa con un toque y marca los que ya visitaste." action="Agregar el primero" onAction={() => setP(blankP())} />
@@ -78,7 +79,7 @@ export default function Places() {
               <div className="flex items-center gap-1">
                 <button className="min-w-0 flex-1 px-4 py-3 text-left" onClick={() => { setErr(''); setConfirm(false); setP({ id: x.id, name: x.name, category: x.category, status: x.status, address: x.address ?? '', url: x.url ?? '', notes: x.notes ?? '', rating: x.rating ?? 0, visited_on: x.visited_on ?? '', trip_id: x.trip_id ?? '' }) }}>
                   <span className="block truncate font-semibold">{x.name}</span>
-                  <span className="block truncate text-xs" style={{ color: 'var(--ink-faint)' }}>{x.category}{x.trip_id && trips.rows.find((y) => y.id === x.trip_id) ? ` · ${trips.rows.find((y) => y.id === x.trip_id)!.name}` : ''}{x.status === 'visited' && x.rating ? ` · ${'★'.repeat(x.rating)}` : ''}{x.address ? ` · ${x.address}` : ''}</span>
+                  <span className="block truncate text-xs" style={{ color: 'var(--ink-faint)' }}>{x.category}{x.trip_id && trips.rows.find((y) => y.id === x.trip_id) ? ` · ${trips.rows.find((y) => y.id === x.trip_id)!.name}` : ''}{x.status === 'visited' && x.rating ? <> · <span className="inline-flex items-center gap-0.5 align-[-2px]" aria-label={`${x.rating} de 5`}>{Array.from({ length: x.rating }, (_, i) => <Star key={i} size={11} fill="currentColor" aria-hidden />)}</span></> : ''}{x.address ? ` · ${x.address}` : ''}</span>
                 </button>
                 {(x.address || x.url) && <a className="grid size-11 shrink-0 place-items-center" href={x.address ? mapsSearchUrl(x.address) : x.url!} target="_blank" rel="noopener noreferrer" aria-label={x.address ? `Abrir ${x.name} en Mapas` : `Abrir enlace de ${x.name}`}>{x.address ? <MapPin size={18} aria-hidden style={{ color: 'var(--sky)' }} /> : <ExternalLink size={16} aria-hidden />}</a>}
                 {x.status === 'want' && <button className="grid size-11 shrink-0 place-items-center" onClick={() => markVisited(x)} aria-label={`Marcar ${x.name} como visitado`}><Check size={18} aria-hidden style={{ color: 'var(--pos)' }} /></button>}
@@ -96,7 +97,7 @@ export default function Places() {
             <label className="grid gap-2 text-sm">Categoría<input className="field" list="pcats" value={p.category} onChange={(e) => setP({ ...p, category: e.target.value })} maxLength={60} /><datalist id="pcats">{PLACE_CATEGORIES.map((c) => <option key={c} value={c} />)}</datalist></label>
             <label className="grid gap-2 text-sm">Dirección o zona<input className="field" value={p.address} onChange={(e) => setP({ ...p, address: e.target.value })} maxLength={300} placeholder="Calle y colonia, o enlace de Mapas" /></label>
             <label className="grid gap-2 text-sm">Enlace (opcional)<input className="field" inputMode="url" value={p.url} onChange={(e) => setP({ ...p, url: e.target.value })} maxLength={1000} placeholder="https://" /></label>
-            {trips.rows.length > 0 && <label className="grid gap-2 text-sm">Viaje o salida<select className="field" value={p.trip_id} onChange={(e) => setP({ ...p, trip_id: e.target.value })}><option value="">Ninguno</option>{trips.rows.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>}
+            {trips.rows.length > 0 && <label className="grid gap-2 text-sm">Viaje o salida<Select className="field" value={p.trip_id} onChange={(e) => setP({ ...p, trip_id: e.target.value })}><option value="">Ninguno</option>{trips.rows.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</Select></label>}
             <div className="flex gap-2" role="group" aria-label="Estado">{([['want', 'Por visitar'], ['visited', 'Ya fui']] as const).map(([v, l]) => <button key={v} type="button" aria-pressed={p.status === v} onClick={() => setP({ ...p, status: v })} className="min-h-11 rounded-full border px-4 text-sm" style={chip(p.status === v)}>{l}</button>)}</div>
             {p.status === 'visited' && (
               <div className="grid gap-3">

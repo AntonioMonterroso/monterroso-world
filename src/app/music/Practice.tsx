@@ -7,6 +7,7 @@ import { INSTRUMENTS, instrumentLabel, practiceMonth, type PracticeLog, type Son
 import { dayNum, isoFromNum } from '../../lib/recur'
 import { localISO } from '../../lib/time'
 import { PageHeader } from '../../components/ui'
+import Select from '../../components/Select'
 
 export default function Practice() {
   const logs = useTable<PracticeLog>('practice_logs', { col: 'practiced_on', asc: false })
@@ -18,7 +19,6 @@ export default function Practice() {
   const [date, setDate] = useState(today)
   const [note, setNote] = useState('')
   const [err, setErr] = useState('')
-  // Metas por instrumento: minutos a la semana. Sin castigo si no llegas; es solo una guía.
   const [goals, setGoals] = useState<Record<string, number>>({})
   const [editGoal, setEditGoal] = useState<string | null>(null)
   const [goalDraft, setGoalDraft] = useState('')
@@ -92,9 +92,9 @@ export default function Practice() {
       <form onSubmit={add} className="mt-8 grid gap-3 rounded-2xl border p-4" style={{ borderColor: 'var(--line-soft)', background: 'var(--surface)' }}>
         <h2 className="font-display text-2xl">Registrar práctica</h2>
         <div className="grid grid-cols-2 gap-3">
-          <label className="grid gap-2 text-sm">Instrumento<select className="field" value={instrument} onChange={(e) => setInstrument(e.target.value)}>{INSTRUMENTS.map((i) => <option key={i.id} value={i.id}>{i.label}</option>)}</select></label>
+          <label className="grid gap-2 text-sm">Instrumento<Select className="field" value={instrument} onChange={(e) => setInstrument(e.target.value)}>{INSTRUMENTS.map((i) => <option key={i.id} value={i.id}>{i.label}</option>)}</Select></label>
           <label className="grid gap-2 text-sm">Minutos<input className="field" inputMode="numeric" value={minutes} onChange={(e) => setMinutes(e.target.value.replace(/\D/g, ''))} /></label>
-          <label className="grid gap-2 text-sm">Canción (opcional)<select className="field" value={songId} onChange={(e) => setSongId(e.target.value)}><option value="">—</option>{songs.rows.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}</select></label>
+          <label className="grid gap-2 text-sm">Canción (opcional)<Select className="field" value={songId} onChange={(e) => setSongId(e.target.value)}><option value="">—</option>{songs.rows.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}</Select></label>
           <label className="grid gap-2 text-sm">Fecha<input type="date" className="field" value={date} max={today} onChange={(e) => setDate(e.target.value)} /></label>
         </div>
         <label className="grid gap-2 text-sm">Nota<input className="field" value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} placeholder="Qué trabajé o qué me costó" /></label>

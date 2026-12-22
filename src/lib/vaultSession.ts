@@ -1,7 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import type { DataKey } from './vault'
 
-// La llave de datos vive solo en memoria: al recargar o bloquear, desaparece.
 let key: DataKey | null = null
 const listeners = new Set<() => void>()
 const emit = () => listeners.forEach((l) => l())
@@ -48,7 +47,6 @@ export function useVaultKey(): DataKey | null {
   return useSyncExternalStore((cb) => { listeners.add(cb); return () => listeners.delete(cb) }, () => key)
 }
 
-/** Copia al portapapeles y lo vacía a los 30 s (si el navegador lo permite). */
 let clearTimer: ReturnType<typeof setTimeout> | undefined
 export async function copySecret(value: string): Promise<boolean> {
   try {

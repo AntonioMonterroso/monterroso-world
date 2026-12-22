@@ -11,7 +11,6 @@ const IVA_NOTE: Record<IvaMode, string> = {
   added: 'Precios expresados en quetzales. A los montos se les suman los impuestos correspondientes.',
 }
 
-/** La propuesta como documento formal: se ve igual en pantalla, en el enlace compartido y al imprimir o guardar como PDF. */
 export default function QuoteDocument({ q, page }: { q: DocQuote; page: PageData }) {
   const on = q.lines.filter(lineOn)
   const off = q.lines.filter((l) => !lineOn(l))

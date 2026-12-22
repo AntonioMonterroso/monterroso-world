@@ -1,4 +1,4 @@
-import { Download, Fingerprint, Loader2, Trash2 } from 'lucide-react'
+import { Check, Download, Fingerprint, Loader2, Minus, Trash2, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import Sheet from '../../components/Sheet'
 import { bioEnrolled, bioSupported, enrollBio, removeBio } from '../../lib/bio'
@@ -6,6 +6,7 @@ import { supabase } from '../../lib/supabase'
 import { IDLE_KEY, idleMinutes, lockVault } from '../../lib/vaultSession'
 import { VaultError, createVault, decryptItem, encryptItem, masterStrength, rewrapMaster, rewrapRecovery, unlockWithMaster, type DataKey, type VaultMeta } from '../../lib/vault'
 import { RecoveryScreen } from './Gate'
+import Select from '../../components/Select'
 
 type Props = { open: boolean; onClose: () => void; dk: DataKey; meta: VaultMeta; onMeta: (m: VaultMeta | null) => void; userName: string; count: number }
 
@@ -19,7 +20,7 @@ export default function VaultSettings({ open, onClose, dk, meta, onMeta, userNam
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState('')
   const [code, setCode] = useState<string | null>(null)
-  const [test, setTest] = useState<string[] | null>(null)
+  const [test, setTest] = useState<{ ok: boolean | null; t: string }[] | null>(null)
   const [word, setWord] = useState('')
 
   useEffect(() => { if (open) { bioSupported().then(setBioOk); setEnrolled(bioEnrolled()); setMsg(''); setErr(''); setTest(null); setWord('') } }, [open])
@@ -71,28 +72,28 @@ export default function VaultSettings({ open, onClose, dk, meta, onMeta, userNam
     setBusy(''); say('Respaldo descargado. Está cifrado: guárdalo en un lugar seguro.')
   }
 
-  // Diagnóstico en este dispositivo, sin tocar tus datos
   const runTest = async () => {
     setBusy('test'); setTest(null)
-    const out: string[] = []
+    const out: { ok: boolean | null; t: string }[] = []
+    const si = (ok: boolean, a: string, b: string) => out.push({ ok, t: ok ? a : b })
     const t0 = performance.now()
     try {
-      out.push(crypto?.subtle ? '✓ Cifrado disponible en este navegador' : '✗ Este navegador no tiene cifrado')
+      si(Boolean(crypto?.subtle), 'Cifrado disponible en este navegador', 'Este navegador no tiene cifrado')
       const v = await createVault('clave-de-prueba-larga', { iterations: 5000, recIterations: 5000 })
       const sample = { title: 'Prueba', fields: [{ label: 'Clave', value: 'ñandú-🔐-123', secret: true }] }
       const row = await encryptItem(v.dk, 'prueba', sample)
       const back = await decryptItem(v.dk, 'prueba', row)
-      out.push(back.fields[0].value === sample.fields[0].value ? '✓ Cifrar y descifrar funciona' : '✗ El descifrado no coincide')
+      si(back.fields[0].value === sample.fields[0].value, 'Cifrar y descifrar funciona', 'El descifrado no coincide')
       let rejected = false
       try { await unlockWithMaster(v.meta, 'otra-clave') } catch (e) { rejected = e instanceof VaultError }
-      out.push(rejected ? '✓ Una clave incorrecta es rechazada' : '✗ Aceptó una clave incorrecta')
+      si(rejected, 'Una clave incorrecta es rechazada', 'Aceptó una clave incorrecta')
       let swapped = false
       try { await decryptItem(v.dk, 'otro-id', row) } catch { swapped = true }
-      out.push(swapped ? '✓ Un ítem no se puede mover a otro registro' : '✗ Permitió mover un ítem')
-      out.push(`✓ Prueba hecha en ${Math.round(performance.now() - t0)} ms`)
-    } catch { out.push('✗ La prueba falló') }
-    out.push((await bioSupported()) ? '✓ Este dispositivo tiene huella o Face ID' : '– Sin huella o Face ID disponible aquí')
-    out.push(navigator.clipboard ? '✓ Se puede copiar al portapapeles' : '– No se puede copiar automáticamente')
+      si(swapped, 'Un ítem no se puede mover a otro registro', 'Permitió mover un ítem')
+      out.push({ ok: true, t: `Prueba hecha en ${Math.round(performance.now() - t0)} ms` })
+    } catch { out.push({ ok: false, t: 'La prueba falló' }) }
+    out.push((await bioSupported()) ? { ok: true, t: 'Este dispositivo tiene huella o Face ID' } : { ok: null, t: 'Sin huella o Face ID disponible aquí' })
+    out.push(navigator.clipboard ? { ok: true, t: 'Se puede copiar al portapapeles' } : { ok: null, t: 'No se puede copiar automáticamente' })
     setTest(out); setBusy('')
   }
 
@@ -120,7 +121,7 @@ export default function VaultSettings({ open, onClose, dk, meta, onMeta, userNam
         <section className={section} style={style}>
           <h3 className="font-semibold">Bloqueo automático</h3>
           <label className="flex items-center gap-3 text-sm">Tras
-            <select className="field !w-auto" value={idle} onChange={(e) => { const n = Number(e.target.value); setIdle(n); try { localStorage.setItem(IDLE_KEY, String(n)) } catch { /* sin almacenamiento */ } }}>{[1, 3, 5, 10, 15, 30].map((n) => <option key={n} value={n}>{n} min</option>)}</select> sin usarla</label>
+            <Select className="field !w-auto" value={idle} onChange={(e) => { const n = Number(e.target.value); setIdle(n); try { localStorage.setItem(IDLE_KEY, String(n)) } catch { } }}>{[1, 3, 5, 10, 15, 30].map((n) => <option key={n} value={n}>{n} min</option>)}</Select> sin usarla</label>
           <p className="text-xs" style={{ color: 'var(--ink-faint)' }}>También se bloquea al recargar la página y al dejar la app en segundo plano más de un minuto.</p>
         </section>
 
@@ -156,7 +157,7 @@ export default function VaultSettings({ open, onClose, dk, meta, onMeta, userNam
           <h3 className="font-semibold">Probar la bóveda</h3>
           <p className="text-xs" style={{ color: 'var(--ink-faint)' }}>Revisa que este dispositivo cifra bien. No toca tus datos.</p>
           <button className="btn btn-ghost w-fit" onClick={runTest} disabled={busy === 'test'}>{busy === 'test' && <Loader2 size={16} className="animate-spin" aria-hidden />} Probar</button>
-          {test && <ul className="grid gap-1 text-sm" aria-live="polite">{test.map((t) => <li key={t}>{t}</li>)}</ul>}
+          {test && <ul className="grid gap-1 text-sm" aria-live="polite">{test.map((x) => <li key={x.t} className="flex items-center gap-2">{x.ok === true ? <Check size={15} aria-label="Bien" style={{ color: 'var(--pos)' }} /> : x.ok === false ? <X size={15} aria-label="Falla" style={{ color: 'var(--neg)' }} /> : <Minus size={15} aria-label="No aplica" style={{ color: 'var(--ink-faint)' }} />}{x.t}</li>)}</ul>}
         </section>
 
         <section className={section} style={{ ...style, borderColor: 'color-mix(in oklab, var(--aviso) 40%, transparent)' }}>

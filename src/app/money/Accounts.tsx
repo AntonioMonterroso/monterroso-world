@@ -12,12 +12,12 @@ import { copySecret, useVaultKey } from '../../lib/vaultSession'
 import { AREA_COLORS } from '../../lib/taxonomy'
 import { localISO } from '../../lib/time'
 import { Empty, ErrorBar, toNum } from './shared'
+import Select from '../../components/Select'
 
 const ICON: Record<AccountKind, LucideIcon> = { cash: Banknote, bank: Building2, card: CreditCard, wallet: Smartphone }
 type AForm = { id?: string; number: string; vaultId?: string; numberLoaded?: boolean; name: string; kind: AccountKind; bank: string; last4: string; opening: string; limit: string; color: string }
 const blankA = (kind: AccountKind = 'bank'): AForm => ({ number: '', name: kind === 'cash' ? 'Efectivo' : '', kind, bank: '', last4: '', opening: '', limit: '', color: kind === 'cash' ? '#98d6a3' : 'var(--teal)' })
 
-/** Cuentas: tu dinero en efectivo y en bancos, tarjetas y billeteras, con transferencias y conciliación. */
 export default function Accounts() {
   const { accounts, txs, transfers, balances: bal, totals: tot, inGoals } = useBalances()
   const dk = useVaultKey()
@@ -30,7 +30,6 @@ export default function Accounts() {
 
   const active = useMemo(() => accounts.rows.filter((a) => !a.archived), [accounts.rows])
   const unassigned = useMemo(() => txs.rows.filter((t) => !t.account_id).length, [txs.rows])
-  // Al abrir una cuenta con número guardado, se descifra de la Bóveda (si está desbloqueada)
   const formId = form?.id, formVault = form?.vaultId
   useEffect(() => {
     if (!formId || !formVault || !dk) return
@@ -60,7 +59,7 @@ export default function Accounts() {
     if (form.last4 && !/^\d{4}$/.test(form.last4)) return setErr('Los últimos dígitos deben ser 4 números.')
     const number = form.number.trim()
     if (number && !/^[0-9-]{4,30}$/.test(number)) return setErr('El número de cuenta solo lleva dígitos y guiones (4 a 30).')
-    const touched = dk && (!form.vaultId || form.numberLoaded)  // sin la Bóveda abierta no se toca el número guardado
+    const touched = dk && (!form.vaultId || form.numberLoaded)
     const v = { name, kind: form.kind, bank: form.bank.trim() || null, last4: form.last4 || (touched && number ? number.replace(/\D/g, '').slice(-4) : '') || null, opening_balance: opening, credit_limit: limit, color: form.color }
     let vault_item_id = form.vaultId ?? null
     if (touched && dk) {
@@ -211,8 +210,8 @@ export default function Accounts() {
         {moving && (
           <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); void doTransfer() }}>
             <div className="grid grid-cols-2 gap-3">
-              <label className="grid gap-2 text-sm">De<select className="field" value={moving.from} onChange={(e) => setMoving({ ...moving, from: e.target.value })}>{active.map((a) => <option key={a.id} value={a.id}>{a.name} · {money(bal[a.id] ?? 0)}</option>)}</select></label>
-              <label className="grid gap-2 text-sm">A<select className="field" value={moving.to} onChange={(e) => setMoving({ ...moving, to: e.target.value })}>{active.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
+              <label className="grid gap-2 text-sm">De<Select className="field" value={moving.from} onChange={(e) => setMoving({ ...moving, from: e.target.value })}>{active.map((a) => <option key={a.id} value={a.id}>{a.name} · {money(bal[a.id] ?? 0)}</option>)}</Select></label>
+              <label className="grid gap-2 text-sm">A<Select className="field" value={moving.to} onChange={(e) => setMoving({ ...moving, to: e.target.value })}>{active.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</Select></label>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <label className="grid gap-2 text-sm">Monto<input autoFocus className="field" inputMode="decimal" value={moving.amount} onChange={(e) => setMoving({ ...moving, amount: e.target.value })} placeholder="0.00" /></label>

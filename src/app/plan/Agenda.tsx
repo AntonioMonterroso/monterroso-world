@@ -76,7 +76,6 @@ export default function Agenda() {
   const [target, setTarget] = useState<EditorTarget | null>(null)
   const [sp, setSp] = useSearchParams()
 
-  // Viene del buscador: abre ese evento
   useEffect(() => {
     const id = sp.get('e')
     if (!id || ev.loading) return

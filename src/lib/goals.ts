@@ -6,7 +6,6 @@ export type Spotlight = {
   pct: number
   remaining: number
   done: boolean
-  /** Cuánto apartar por semana para llegar a tiempo; solo si la meta tiene fecha futura. */
   perWeek: number | null
   daysLeft: number | null
   message: string
@@ -23,7 +22,6 @@ export function messageFor(pct: number, evening = false): string {
   return evening ? 'Antes de cerrar el día: aparta aunque sea un poco.' : 'Empieza con lo que puedas: cada quetzal cuenta.'
 }
 
-/** Elige la meta a destacar: la que vence primero; si no hay fechas, la más avanzada. Si todas están cumplidas, celebra la última. */
 export function pickGoal(goals: Goal[], today: string, evening = false): Spotlight | null {
   if (goals.length === 0) return null
   const pctOf = (g: Goal) => (g.target > 0 ? Math.min(100, Math.round((Number(g.saved) / Number(g.target)) * 100)) : 0)

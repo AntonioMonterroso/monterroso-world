@@ -2,7 +2,6 @@ import { syncReminder } from '../../lib/remind'
 import { localISO } from '../../lib/time'
 import { money, type Project, type useProjects } from '../../lib/projects'
 
-/** Guarda un trabajo y deja puesto (o quita) el aviso mensual del día de cobro. Lo usan Trabajos y la ficha del cliente. */
 export async function saveProject(db: ReturnType<typeof useProjects>, id: string, patch: Partial<Omit<Project, 'id'>>) {
   const cur = db.projects.find((x) => x.id === id)
   const mf = Number(patch.monthly_fee ?? 0)

@@ -61,7 +61,6 @@ export default function Today() {
     const ex = hlogs.rows.find((l) => l.habit_id === h.id && l.day === todayISO)
     const per = hx.all[h.id]?.perDay ?? 1
     if (per > 1) {
-      // Con contador: cada toque suma uno; al llegar a la meta queda hecho. Si ya estaba hecho, vuelve a cero.
       const r = ex ? { count: 0, done: false } : step(hx.all[h.id], todayISO, 1)
       hx.setCount(h.id, todayISO, r.count)
       if (r.done && !ex) await hlogs.add({ habit_id: h.id, day: todayISO })
@@ -94,7 +93,6 @@ export default function Today() {
   const exitLists = useTable<ExitList>('exit_lists', { col: 'position', asc: true })
   const dueNow = useMemo(() => dueRules(rulesDb.rows, { nowMin: m, hour: now.getHours(), today: todayISO, blocks: blocks.filter((b) => blockApplies(b, todayISO)).map((b) => ({ kind: b.kind, title: b.title, start_min: b.start_min, end_min: b.end_min })) }), [rulesDb.rows, m, now, todayISO, blocks])
 
-  // Lo próximo a lo que hay que salir (evento de hoy o bloque), para avisar de la lista de salida
   const departure = useMemo(() => {
     const cands: { kind: string | null; start: number }[] = [
       ...agenda.filter((o) => !o.state.done && o.event.start_min > m - 5).map((o) => ({ kind: exitKindFor(o.event.kind), start: o.event.start_min })),
@@ -105,7 +103,6 @@ export default function Today() {
     return c && list ? { id: list.id, name: list.name, mins: c.start - m } : null
   }, [agenda, next, m, exitLists.rows])
 
-  // Qué conviene hacer ahora (reglas en lib/suggest.ts)
   const attention = useAttention(now)
   const checkins = useCheckins()
   const soft = isSoftDay(checkins.today)
@@ -116,7 +113,6 @@ export default function Today() {
     current: current ? { title: current.title, endMin: current.end_min } : null,
     next: next ? { title: next.title, startMin: next.start_min } : null,
     priorities: { open: pr.tasks.filter((t) => !t.done).length, total: pr.tasks.length },
-    // Los recordatorios que nacen de una promesa o un préstamo ya salen con su propio texto: no se repiten
     overdue: attention.overdue.filter((o) => !promisesDb.rows.some((p) => p.event_id === o.id) && !stuffDb.rows.some((i) => i.event_id === o.id) && !renewalsDb.rows.some((r) => r.event_id === o.id)),
     followUps: attention.followUps.map((d) => ({ id: d.id, title: d.title, recipient: d.recipient })),
     toSend: attention.toSend.map((d) => ({ id: d.id, title: d.title, recipient: d.recipient })),
@@ -161,9 +157,8 @@ export default function Today() {
   const [cobro, setCobro] = useState<ClientRow | null>(null)
   const [cobroMsg, setCobroMsg] = useState('')
   const softOn = soft || manualSoft
-  const toggleSoft = () => { const v = !manualSoft; setManualSoft(v); try { localStorage.setItem(softKey(todayISO), v ? '1' : '0') } catch { /* sin almacenamiento */ } }
+  const toggleSoft = () => { const v = !manualSoft; setManualSoft(v); try { localStorage.setItem(softKey(todayISO), v ? '1' : '0') } catch { } }
 
-  // Cobros que ya tocan (día de cobro llegó) o van atrasados, y recetas que se pueden hacer ya
   const collect = useMemo(() => monthlyClients(work.projects, work.payments, currentMonth(now), now)
     .filter((r) => r.state !== 'paid' && (r.state === 'late' || r.lateMonths.length > 0 || r.project.billing_day === now.getDate()))
     .map((r) => ({ id: r.project.id, title: r.project.title, late: r.state === 'late' || r.lateMonths.length > 0 })), [work.projects, work.payments, now])
@@ -175,7 +170,6 @@ export default function Today() {
   const topSnoozes = top ? snoozeCount(top.id, now.getTime()) : 0
   const rest = items.slice(1)
 
-  // Momento del día: arranque antes del primer bloque, cierre después del último
   const firstStart = todays.length ? Math.min(...todays.map((b) => b.start_min)) : 8 * 60
   const lastEnd = todays.length ? Math.max(...todays.map((b) => b.end_min)) : 19 * 60
   const mode: 'arranque' | 'dia' | 'cierre' = now.getHours() >= 4 && m < firstStart ? 'arranque' : m >= lastEnd ? 'cierre' : 'dia'
@@ -186,7 +180,6 @@ export default function Today() {
   const shownTasks = softOn ? pr.tasks.filter((t) => !t.done).slice(0, 1).concat(pr.tasks.filter((t) => t.done)) : pr.tasks
   const shownHabits = softOn ? (minHabits.ids.length ? activeHabits.filter((h) => minHabits.ids.includes(h.id)) : activeHabits.slice(0, 2)) : activeHabits
 
-  // Lo que sigue: los próximos 2 bloques o eventos de hoy
   const upcoming = useMemo(() => {
     const rows = [
       ...todays.filter((b) => b.start_min > m).map((b) => ({ key: `b-${b.id}`, start: b.start_min, title: b.title, kind: 'bloque' as const, evId: null as string | null, date: todayISO })),
@@ -225,7 +218,6 @@ export default function Today() {
 
   return (
     <div className="hoy grid gap-5">
-      {/* 1. Cabecera */}
       <header className="grid gap-3">
         <div className="min-w-0">
           <p className="eyebrow">{now.toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
@@ -242,7 +234,6 @@ export default function Today() {
 
       <div className="hoy-cols">
       <div className="hoy-col">
-      {/* 2. Ahora */}
       {mode !== 'dia' ? (
         <section aria-label={mode === 'arranque' ? 'Arranque del día' : 'Cierre del día'} className="grid gap-3">
           <DayRitual ck={checkins} hour={mode === 'arranque' ? 8 : 20} prioritiesDone={doneP} habitsDone={doneH} onAddPriority={(t) => pr.add(t)} />
@@ -290,7 +281,6 @@ export default function Today() {
 
       <ResumeHint />
 
-      {/* 3. Mis 3 de hoy */}
       <section id="mis3" aria-labelledby="mis3-t" className="bloque">
         <div className="bloque-head"><h3 id="mis3-t">{softOn ? 'Tu cosa de hoy' : 'Mis 3 de hoy'}</h3><span>{doneP}/{pr.tasks.length || (softOn ? 1 : 3)}</span></div>
         <ul>
@@ -322,7 +312,6 @@ export default function Today() {
       <div className="hoy-col">
       <WeekCard payments={work.payments} now={now} />
 
-      {/* 4. Lo que sigue */}
       {mode === 'dia' && (upcoming.length > 0 || setlistToday) && (
         <section aria-labelledby="sigue-t" className="bloque">
           <div className="bloque-head"><h3 id="sigue-t">Lo que sigue</h3><Link to="/app/planear/agenda" className="underline">Agenda</Link></div>
@@ -341,7 +330,6 @@ export default function Today() {
         </section>
       )}
 
-      {/* 5. Hábitos de hoy */}
       {shownHabits.length > 0 && (
         <section aria-labelledby="hab-t" className="bloque">
           <div className="bloque-head"><h3 id="hab-t">Hábitos de hoy</h3><Link to="/app/mente" className="underline">Ver todo</Link></div>
@@ -361,7 +349,6 @@ export default function Today() {
         </section>
       )}
 
-      {/* 6. Pie */}
       <footer className="pie">
         {mode === 'dia' && !softOn && free.hasAccounts && !free.loading && (
           <Link to="/app/dinero" className="pie-dato"><span className="etq">Libre para gastar</span><span className="cifra" style={{ color: free.free < 0 ? 'var(--aviso-texto)' : undefined }}>{money(free.free)}</span></Link>
@@ -383,7 +370,6 @@ export default function Today() {
         </div>
       )}
 
-      {/* Me abruma: una sola cosa y tres salidas */}
       <Sheet open={overwhelm} title="Me abruma" onClose={() => setOverwhelm(false)}>
         <div className="grid gap-4">
           <p className="text-sm" style={{ color: 'var(--ink-soft)' }}>Lo demás puede esperar. Por ahora, una sola cosa:</p>

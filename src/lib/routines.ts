@@ -35,7 +35,6 @@ export const totalMinutes = (steps: Pick<Step, 'minutes'>[]) => steps.reduce((a,
 
 export const isScheduled = (r: Pick<Routine, 'days'>, weekday: number) => r.days.includes(weekday)
 
-/** Qué rutina corresponde mostrar ahora: la de mañana antes del mediodía y la de noche desde las 6 pm. */
 export function currentKind(hour: number): RoutineKind | null {
   if (hour < 12) return 'morning'
   if (hour >= 18) return 'evening'
@@ -47,10 +46,6 @@ export const progressOf = (run: Pick<Run, 'done_steps'> | undefined, steps: Pick
   return { done, total: steps.length, pct: steps.length ? Math.round((done / steps.length) * 100) : 0 }
 }
 
-/**
- * Racha amable: días programados seguidos con la rutina completa.
- * Un día no programado no la rompe, y el día de hoy sin terminar todavía tampoco.
- */
 export function routineStreak(routine: Pick<Routine, 'days'>, runs: Pick<Run, 'day' | 'completed'>[], today: string): number {
   const done = new Set(runs.filter((r) => r.completed).map((r) => dayNum(r.day)))
   let n = dayNum(today)
@@ -67,7 +62,6 @@ export function routineStreak(routine: Pick<Routine, 'days'>, runs: Pick<Run, 'd
 export const fmtStart = (min: number | null) => (min == null ? '' : `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`)
 export const dateOf = (n: number) => isoFromNum(n)
 
-/** Días de este mes en que completaste la rutina (nunca se «rompe»). */
 export function routineMonthDays(runs: Pick<Run, 'day' | 'completed'>[], today: string): number {
   return new Set(runs.filter((r) => r.completed && r.day.startsWith(today.slice(0, 7))).map((r) => r.day)).size
 }

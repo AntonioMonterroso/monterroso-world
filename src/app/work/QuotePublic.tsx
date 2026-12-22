@@ -5,7 +5,6 @@ import { fetchQuote, type SharedQuote } from '../../lib/quoteData'
 import { DEFAULT_PAGE, isToken, type PageData } from '../../lib/quotes'
 import QuoteDocument from './QuoteDocument'
 
-/** Propuesta compartida con un enlace secreto: solo lectura, lista para imprimir o guardar como PDF. */
 export default function QuotePublic() {
   const { token = '' } = useParams()
   const [q, setQ] = useState<SharedQuote | null>(null)

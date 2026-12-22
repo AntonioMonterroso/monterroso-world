@@ -16,7 +16,6 @@ import { DAYS, fmtMin, localISO } from '../../lib/time'
 
 const colorOf = (o: Occurrence) => (o.event.type === 'reminder' ? reminderMeta.color : eventKinds[o.event.kind].color)
 
-/** Calendario mensual: ve de un vistazo varias semanas y salta al horario de cualquier día. */
 export default function Calendar() {
   const ev = useEvents()
   const today = localISO()
@@ -28,7 +27,6 @@ export default function Calendar() {
   const promises = useTable<Promise_>('promises', { col: 'created_at', asc: false })
   const plans = useTable<Plan>('savings_plans', { col: 'planned_for', asc: true })
 
-  // Rejilla de semanas completas (lunes a domingo) que cubre el mes
   const cells = useMemo(() => {
     const first = `${month}-01`
     const start = dayNum(weekStart(first))
@@ -44,7 +42,6 @@ export default function Calendar() {
     return map
   }, [ev, cells])
 
-  // Lo que tiene fecha en otras secciones: cobros, pagos fijos, promesas y retiros de ahorro planeados
   type Mark = { label: string; color: string; to: string; value?: string }
   const marks = useMemo(() => {
     const map = new Map<string, Mark[]>()

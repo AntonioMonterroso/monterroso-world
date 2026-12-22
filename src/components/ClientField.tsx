@@ -4,7 +4,6 @@ import { clientKey } from '../lib/clients'
 import { useAllClientExtra } from '../lib/clientNotes'
 import { useTable } from '../lib/table'
 
-/** Nombres de clientes que ya existen (de tus trabajos, propuestas y los creados aparte), sin repetir. */
 export function useClientNames(): string[] {
   const projects = useTable<{ id: string; client: string | null }>('projects', { col: 'created_at', asc: false })
   const quotes = useTable<{ id: string; client_name: string | null }>('quotes', { col: 'created_at', asc: false })
@@ -19,7 +18,6 @@ export function useClientNames(): string[] {
   }, [projects.rows, quotes.rows, extras])
 }
 
-/** Cliente: un desplegable con los que ya existen. Escribes para filtrar y, si no está, lo creas ahí mismo. */
 export default function ClientField({ value, onChange, label = 'Cliente', required = false }: { value: string; onChange: (v: string) => void; label?: string; required?: boolean }) {
   const names = useClientNames()
   const [open, setOpen] = useState(false)

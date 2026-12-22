@@ -26,14 +26,11 @@ export type Project = {
   site_url: string | null
   notes: string | null
   checklist: CheckTask[]
-  /** Cobro único de arranque (instalación, inscripción). */
   setup_fee?: number
-  /** Mensualidad que se repite cada mes, desde `monthly_start` hasta `monthly_end` (o sin fin). */
   monthly_fee?: number
   billing_day?: number | null
   monthly_start?: string | null
   monthly_end?: string | null
-  /** Cuenta a la que cae lo que cobras de este trabajo. */
   account_id?: string | null
   reminder_event_id?: string | null
 }
@@ -54,12 +51,10 @@ export type Payment = {
 export type PayKind = 'setup' | 'monthly' | 'other'
 export type NewPayment = Omit<Payment, 'id'>
 
-/** Todo el dinero del sistema es en quetzales. */
 export const CURRENCIES = ['GTQ']
 
-const GTQ = new Intl.NumberFormat('es-GT', { style: 'currency', currency: 'GTQ', maximumFractionDigits: 2 })
-/** Siempre quetzales (Q 1,200.00); el segundo parámetro se conserva por compatibilidad. */
-export const money = (n: number, _currency?: string) => GTQ.format(n)
+const CIFRA = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+export const money = (n: number, currency?: string) => `${n < 0 ? '-' : ''}${currency === 'USD' ? 'US$' : 'Q'} ${CIFRA.format(Math.abs(n))}`
 
 export const currentMonth = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
 export function shiftMonth(m: string, delta: number) {
@@ -74,7 +69,6 @@ export function monthLabel(m: string) {
 
 export type Totals = { billed: number; received: number; pending: number }
 
-/** Totales por moneda: lo que vale el trabajo, lo ya cobrado y lo que falta por cobrar. */
 export function summarize(projects: Project[], payments: Payment[]): Record<string, Totals> {
   const out: Record<string, Totals> = {}
   for (const p of projects) {
@@ -89,14 +83,11 @@ export function summarize(projects: Project[], payments: Payment[]): Record<stri
 export const receivedOf = (p: Project, payments: Payment[]) =>
   payments.filter((x) => x.project_id === p.id && x.paid_at).reduce((s, x) => s + Number(x.amount), 0)
 
-// ───────── Instalación + mensualidad ─────────
 const r2 = (n: number) => Math.round(n * 100) / 100
 const monthNum = (m: string) => { const [y, mo] = m.split('-').map(Number); return y * 12 + (mo - 1) }
 
-/** ¿Este trabajo cobra instalación o mensualidad? */
 export const hasBilling = (p: Project) => Number(p.setup_fee ?? 0) > 0 || (Number(p.monthly_fee ?? 0) > 0 && Boolean(p.monthly_start))
 
-/** Meses en que toca cobrar la mensualidad, desde el inicio hasta `upTo` (sin pasar del fin). */
 export function monthlyPeriods(p: Project, upTo: string): string[] {
   if (!(Number(p.monthly_fee ?? 0) > 0) || !p.monthly_start) return []
   const end = p.monthly_end && monthNum(p.monthly_end) < monthNum(upTo) ? p.monthly_end : upTo
@@ -104,14 +95,11 @@ export function monthlyPeriods(p: Project, upTo: string): string[] {
   for (let n = monthNum(p.monthly_start); n <= monthNum(end); n++) out.push(`${Math.floor(n / 12)}-${String((n % 12) + 1).padStart(2, '0')}`)
   return out
 }
-/** ¿La mensualidad de este mes aplica (ya empezó y no ha terminado)? */
 export const activeIn = (p: Project, month: string) => monthlyPeriods(p, month).includes(month)
 
-/** Mes (AAAA-MM) en que toca la instalación: el de inicio de la mensualidad, o el del trabajo. */
 export const setupMonth = (p: Project) => p.monthly_start || p.month
 
 export type PeriodState = { period: string; paid: boolean; paid_at: string | null; late: boolean }
-/** Estado de cada mensualidad hasta `upTo`. Atrasada: el mes ya pasó, o es este mes y ya pasó el día de cobro. */
 export function monthlyStates(p: Project, payments: Payment[], upTo: string, today = new Date()): PeriodState[] {
   const now = currentMonth(today)
   return monthlyPeriods(p, upTo).map((period) => {
@@ -122,11 +110,8 @@ export function monthlyStates(p: Project, payments: Payment[], upTo: string, tod
 }
 export const setupPaid = (p: Project, payments: Payment[]) => payments.some((x) => x.project_id === p.id && x.kind === 'setup' && x.paid_at)
 
-/** Lo que vale el trabajo hasta `upTo`: monto + instalación + mensualidades transcurridas. */
 export const expectedTotal = (p: Project, upTo: string) => r2(Number(p.amount) + Number(p.setup_fee ?? 0) + monthlyPeriods(p, upTo).length * Number(p.monthly_fee ?? 0))
 
-/** Lo cobrado/por cobrar visto desde un mes. Los trabajos con instalación o mensualidad se miden mes a mes;
- *  el atraso de meses anteriores se suma a "por cobrar". Los demás conservan el cálculo de siempre. */
 export function summarizeMonth(projects: Project[], payments: Payment[], month: string, today = new Date()): Record<string, Totals> {
   const out: Record<string, Totals> = {}
   const t = (c: string) => (out[c] ??= { billed: 0, received: 0, pending: 0 })
@@ -150,7 +135,6 @@ export function summarizeMonth(projects: Project[], payments: Payment[], month: 
 }
 
 export type WorkTx = Tx & { work: { project_id: string; title: string; client?: string | null; kind: PayKind; period: string | null } }
-/** Los cobros recibidos de Trabajos, como movimientos de ingreso que dicen de dónde vienen. */
 export function workIncomeRows(projects: Project[], payments: Payment[]): WorkTx[] {
   const name = new Map(projects.map((p) => [p.id, p]))
   return payments.filter((x) => x.paid_at && name.has(x.project_id)).map((x) => {
@@ -160,7 +144,6 @@ export function workIncomeRows(projects: Project[], payments: Payment[]): WorkTx
 }
 export const workKindLabel = (w: WorkTx['work']) => (w.kind === 'setup' ? 'Instalación' : w.kind === 'monthly' && w.period ? `Mensualidad de ${monthLabel(w.period)}` : 'Cobro')
 
-/** Cobros ya recibidos que cayeron en una cuenta (para el saldo de la cuenta). */
 export const paidTo = (payments: Payment[]) => payments.filter((x) => x.paid_at && x.account_id).map((x) => ({ account_id: x.account_id as string, amount: Number(x.amount) }))
 
 export function useProjects() {

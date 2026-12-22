@@ -40,7 +40,6 @@ export default function FaithNotes() {
   const [open, setOpen] = useState<string | null>(null)
   const [sp, setSp] = useSearchParams()
 
-  // Viene del buscador: abre esa nota
   useEffect(() => {
     const id = sp.get('n')
     if (!id || db.loading) return
@@ -66,7 +65,7 @@ export default function FaithNotes() {
         <Search size={16} aria-hidden className="absolute top-1/2 left-4 -translate-y-1/2" style={{ color: 'var(--ink-faint)' }} />
         <input className="field pl-10" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar en tus notas" aria-label="Buscar notas" />
       </div>
-      <div role="group" aria-label="Tipo" className="mt-3 flex gap-2 overflow-x-auto pb-1">
+      <div role="group" aria-label="Tipo" className="mt-3 flex flex-wrap gap-2">
         {([{ id: 'all', label: 'Todas' }, ...NOTE_KINDS] as { id: NoteKind | 'all'; label: string }[]).map((k) => <button key={k.id} aria-pressed={filter === k.id} onClick={() => setFilter(k.id)} className="min-h-11 shrink-0 rounded-full border px-4 text-sm" style={{ borderColor: filter === k.id ? 'var(--accent)' : 'var(--line)', background: filter === k.id ? 'var(--accent)' : 'transparent', color: filter === k.id ? 'var(--bg)' : 'var(--ink-soft)' }}>{k.label}</button>)}
       </div>
 

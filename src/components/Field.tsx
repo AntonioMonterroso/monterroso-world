@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 
-/** Campo que guarda al salir de él, para no escribir en la base en cada tecla. */
 export default function Field({ value, onCommit, multiline, ...rest }: { value: string; onCommit: (v: string) => void; multiline?: boolean } & Record<string, unknown>) {
   const [v, setV] = useState(value)
   const latest = useRef(value)

@@ -17,7 +17,6 @@ function Strength({ pw }: { pw: string }) {
   )
 }
 
-/** Muestra el código de recuperación una sola vez. */
 export function RecoveryScreen({ code, onDone }: { code: string; onDone: () => void }) {
   const [saved, setSaved] = useState(false)
   const [copied, setCopied] = useState(false)
@@ -45,7 +44,6 @@ export function RecoveryScreen({ code, onDone }: { code: string; onDone: () => v
   )
 }
 
-/** Crear la bóveda por primera vez. */
 export function Setup({ onCreated }: { onCreated: (meta: VaultMeta, code: string, dk: DataKey) => void }) {
   const [pw, setPw] = useState('')
   const [pw2, setPw2] = useState('')
@@ -82,7 +80,6 @@ export function Setup({ onCreated }: { onCreated: (meta: VaultMeta, code: string
   )
 }
 
-/** Desbloquear con clave maestra, huella/Face ID o código de recuperación. */
 export function Unlock({ meta, onMetaChanged }: { meta: VaultMeta; onMetaChanged: (m: VaultMeta, newCode?: string) => void }) {
   const [pw, setPw] = useState('')
   const [busy, setBusy] = useState(false)

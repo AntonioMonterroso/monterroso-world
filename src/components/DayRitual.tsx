@@ -10,7 +10,6 @@ const M_ICON: Record<number, LucideIcon> = { 1: Frown, 3: Meh, 5: Smile }
 
 type Props = { ck: ReturnType<typeof useCheckins>; hour: number; prioritiesDone: number; habitsDone: number; onAddPriority: (text: string) => void }
 
-/** Arranque por la mañana, cierre por la noche; entre medias, solo el pulso de tu energía. */
 export default function DayRitual({ ck, hour, prioritiesDone, habitsDone, onAddPriority }: Props) {
   const sessions = useTable<{ id: string; actual_min: number; started_at: string }>('focus_sessions', { col: 'started_at', asc: false })
   const runs = useTable<{ id: string; day: string; completed: boolean }>('routine_runs', { col: 'day', asc: false })

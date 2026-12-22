@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { getSettings, patchSettings } from './settings'
 
-/** Foto del recibo de cada movimiento: la imagen va al almacenamiento privado y aquí solo queda qué foto es de qué movimiento. */
 export type TxPhotos = Record<string, string>
 export const cleanPhotos = (raw: unknown): TxPhotos => {
   if (!raw || typeof raw !== 'object') return {}

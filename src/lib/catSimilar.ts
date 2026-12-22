@@ -1,4 +1,3 @@
-/** Categorías que parecen la misma: «Comida» y «comidas», «Super» y «Súper», «Gasolina» y «Gasolina carro». */
 const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9 ]/g, '').replace(/\s+/g, ' ').trim()
 const stem = (s: string) => s.split(' ').map((w) => w.replace(/(es|s)$/, '')).join(' ')
 
@@ -19,7 +18,6 @@ export function looksSame(a: string, b: string): boolean {
   return Math.min(x.length, y.length) >= 5 && lev(x, y) <= 1
 }
 
-/** Pares parecidos; el primero de cada par es el que más se usa (al que conviene juntar el otro). */
 export function similarPairs(names: string[], uses: (n: string) => number): [string, string][] {
   const out: [string, string][] = []
   for (let i = 0; i < names.length; i++) for (let j = i + 1; j < names.length; j++) {

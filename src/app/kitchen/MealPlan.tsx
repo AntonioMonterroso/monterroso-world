@@ -9,10 +9,10 @@ import { getSettings, patchSettings } from '../../lib/settings'
 import { supabase } from '../../lib/supabase'
 import { useTable } from '../../lib/table'
 import { localISO } from '../../lib/time'
+import Select from '../../components/Select'
 
 const dayName = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'short' })
 
-/** Qué cocino esta semana: eliges recetas por día y arma la lista de lo que falta comprar. */
 export default function MealPlanPage() {
   const recipes = useTable<Recipe>('recipes', { col: 'title', asc: true })
   const pantry = useTable<PantryItem>('pantry_items', { col: 'name', asc: true })
@@ -65,10 +65,10 @@ export default function MealPlanPage() {
               </span>
             ) : null })}
             {recipes.rows.length > 0 && (
-              <select className="field !min-h-10 !w-auto text-sm" value="" onChange={(e) => add(d, e.target.value)} aria-label={`Agregar receta al ${dayName(d)}`}>
+              <Select className="field !min-h-10 !w-auto text-sm" value="" onChange={(e) => add(d, e.target.value)} aria-label={`Agregar receta al ${dayName(d)}`}>
                 <option value="">+ Receta…</option>
                 {recipes.rows.map((r) => <option key={r.id} value={r.id}>{r.title} · {mealLabel(r.meal)}</option>)}
-              </select>
+              </Select>
             )}
           </div></li>
         </Group>

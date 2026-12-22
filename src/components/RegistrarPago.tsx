@@ -12,10 +12,8 @@ import { localISO } from '../lib/time'
 type What = 'monthly' | 'setup' | 'other'
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
 
-/** Registrar un pago desde Trabajo: cualquier pago que te hicieron un cliente (de hoy o de antes). Queda en Dinero como ingreso, sube la cuenta y aparta el ahorro. */
 export default function RegistrarPago({ open, projects, payments, addPayment, onClose, onDone, preset }: {
   open: boolean
-  /** Pago ya armado (por ejemplo, la renovación del dominio): llega como «Otro pago» con monto y nota. */
   preset?: { amount: number; note: string } | null
   projects: Project[]
   payments: Payment[]
@@ -46,7 +44,6 @@ export default function RegistrarPago({ open, projects, payments, addPayment, on
     { id: 'other' as const, label: 'Otro pago' },
   ], [fee, setup])
 
-  // Al abrir: el trabajo más reciente, lo que más suele ser y la cuenta de siempre
   useEffect(() => {
     if (!open) return
     const first = projects.find((x) => x.status !== 'closed') ?? projects[0]

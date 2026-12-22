@@ -1,6 +1,5 @@
 import { getSettings, patchSettings } from './settings'
 
-/** «Por dónde ibas»: una línea para retomar sin perder el hilo. Es discreta: caduca sola y nunca avisa. */
 export type ResumeNote = { text: string; at: string; from?: string }
 export const RESUME_TTL_H = 36
 

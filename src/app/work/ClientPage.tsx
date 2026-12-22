@@ -24,7 +24,6 @@ type Quote = { id: string; title: string; client_name: string; status: string }
 const QSTATE: Record<string, string> = { draft: 'Borrador', sent: 'Enviada', accepted: 'Aceptada', rejected: 'Rechazada' }
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
 
-/** Ficha del cliente: todo lo de una persona en una pantalla. El acuerdo se edita aquí; los pagos se leen de Dinero. */
 export default function ClientPage() {
   const { key = '' } = useParams()
   const nav = useNavigate()
@@ -55,7 +54,6 @@ export default function ClientPage() {
   const info = useMemo<ClientInfo>(() => ({ name, rubro: extra.rubro, phone: extra.phone, email: extra.email, nit: extra.nit }), [name, extra.rubro, extra.phone, extra.email, extra.nit])
   const myKeys = new Set([k, ...extra.aka])
   const myQuotes = quotes.rows.filter((q) => myKeys.has(clientKey(q.client_name ?? '')))
-  /** Otro cliente (de trabajos o creado aparte) que ya usa ese nombre. */
   const taken = (n: string) => {
     const nk = clientKey(n)
     if (nk === k) return null

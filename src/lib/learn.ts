@@ -15,10 +15,8 @@ export const STATUS: { id: VideoStatus; label: string; color: string }[] = [
 
 export const LINK_CATEGORIES = ['Desarrollo', 'Diseño', 'Música', 'Herramientas', 'Clientes', 'Referencias', 'Iglesia', 'Personal', 'Otros']
 
-// ───────── enlaces de video ─────────
 const YT_HOSTS = new Set(['youtube.com', 'www.youtube.com', 'm.youtube.com', 'youtu.be', 'www.youtube-nocookie.com', 'youtube-nocookie.com'])
 
-/** "1m30s", "90s" o "90" → segundos. */
 export function parseStart(t: string | null): number {
   if (!t) return 0
   const m = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/.exec(t.trim())
@@ -51,14 +49,12 @@ export const thumbUrl = (v: Pick<Video, 'provider' | 'video_id'>) => (v.provider
 export const embedUrl = (v: Pick<Video, 'provider' | 'video_id' | 'start_sec'>) =>
   v.provider === 'youtube' ? `https://www.youtube-nocookie.com/embed/${v.video_id}?rel=0&modestbranding=1&playsinline=1${v.start_sec ? `&start=${v.start_sec}` : ''}` : `https://player.vimeo.com/video/${v.video_id}${v.start_sec ? `#t=${v.start_sec}s` : ''}`
 
-// ───────── marcas de tiempo ─────────
 export function fmtTs(sec: number): string {
   const s = Math.max(0, Math.floor(sec))
   const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60
   return h ? `${h}:${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}` : `${m}:${String(r).padStart(2, '0')}`
 }
 
-/** "1:23", "1:02:03" o "83" → segundos. Devuelve null si no es válido. */
 export function parseTs(v: string): number | null {
   const t = v.trim()
   if (!t) return null
@@ -69,14 +65,11 @@ export function parseTs(v: string): number | null {
   return nums.reduce((a, n) => a * 60 + n, 0)
 }
 
-// ───────── repaso espaciado ─────────
 export const REVIEW_DAYS = [1, 3, 7, 21, 60]
 const addDays = (iso: string, d: number) => isoFromNum(dayNum(iso) + d)
 
-/** Al marcar un video como visto: primer repaso al día siguiente. */
 export const startReviews = (today: string) => ({ review_step: 0, next_review: addDays(today, REVIEW_DAYS[0]) })
 
-/** Al repasar: pasa al siguiente intervalo; tras el último, ya no hay más. */
 export function advanceReview(step: number, today: string): { review_step: number; next_review: string | null } {
   const next = step + 1
   return { review_step: next, next_review: next < REVIEW_DAYS.length ? addDays(today, REVIEW_DAYS[next]) : null }
@@ -84,7 +77,6 @@ export function advanceReview(step: number, today: string): { review_step: numbe
 
 export const dueReviews = (videos: Video[], today: string) => videos.filter((v) => v.next_review && v.next_review <= today).sort((a, b) => (a.next_review ?? '').localeCompare(b.next_review ?? ''))
 
-/** Videos terminados en la semana en curso (lunes a domingo). */
 export function finishedThisWeek(videos: Pick<Video, 'finished_on'>[], today: string): number {
   const start = dayNum(weekStart(today))
   return videos.filter((v) => v.finished_on && dayNum(v.finished_on) >= start && dayNum(v.finished_on) <= start + 6).length

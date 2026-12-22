@@ -13,7 +13,6 @@ import { Empty, ErrorBar, toNum } from '../money/shared'
 
 const SUGGESTED = [{ name: 'Un helado', cost: 60 }, { name: 'Una tarde libre sin culpa', cost: 250 }, { name: 'Un capítulo de mi serie', cost: 40 }, { name: 'Algo pequeño para mi instrumento', cost: 600 }]
 
-/** Logros: puntos suaves por lo que haces y premios que tú decides. Nunca se pierden puntos por un mal día. */
 export default function Wins() {
   const p = useProgress()
   const today = localISO()

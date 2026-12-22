@@ -14,7 +14,6 @@ const Mini = ({ label, value }: { label: string; value: string }) => (
   </div>
 )
 
-/** Áreas: tus tres áreas de vida, cada una con su color y una pista de cómo va. */
 export default function Areas() {
   const work = useProjects()
   const quotes = useTable<{ id: string; status: string }>('quotes', { col: 'created_at', asc: false })

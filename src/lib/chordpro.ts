@@ -1,17 +1,13 @@
-/** Convierte una canción pegada (ChordPro o «acordes arriba de la letra») al formato de la app:
- *  `# Sección`, `// nota` y acordes entre corchetes dentro de la letra. */
 export type Imported = { title: string; artist: string | null; key: string | null; bpm: number | null; timeSig: string | null; capo: number; content: string }
 
 const CHORD_TOKEN = /^\(?[A-G][#b]?(?:m|maj|min|dim|aug|sus|add|M)?\d*(?:sus\d*|add\d+|maj\d*|b\d+|#\d+)*(?:\/[A-G][#b]?)?\)?$/
 const isChordToken = (t: string) => CHORD_TOKEN.test(t)
-/** Una línea solo de acordes (al menos uno), como «Am   F   C   G». */
 export const isChordLine = (line: string) => {
   const toks = line.trim().split(/\s+/).filter(Boolean)
   return toks.length > 0 && toks.every((t) => isChordToken(t) || t === '|' || t === '-')
     && toks.some((t) => isChordToken(t))
 }
 
-/** Mete los acordes de la línea de arriba dentro de la letra, en la misma columna. */
 export function mergeChordLine(chords: string, lyric: string): string {
   const marks: { at: number; c: string }[] = []
   const re = /\S+/g
@@ -42,7 +38,7 @@ export function importSong(raw: string): Imported {
       else if (k === 'capo') meta.capo = Number(v) || 0
       else if (k === 'comment' || k === 'c' || k === 'ci' || k === 'comment_italic') out.push(SECTION_WORDS.test(v) ? `# ${v}` : `// ${v}`)
       else if (SECTION_FROM_DIRECTIVE[k]) out.push(`# ${v || SECTION_FROM_DIRECTIVE[k]}`)
-      continue // eoc, eov y demás directivas no se muestran
+      continue
     }
     if (!line.trim()) { out.push(''); continue }
     const bare = line.trim().replace(/^\[|\]$/g, '').replace(/:$/, '')
@@ -55,7 +51,6 @@ export function importSong(raw: string): Imported {
     }
     out.push(line)
   }
-  // Sin título: la primera línea de texto que no sea sección ni acordes
   if (!meta.title) {
     const ix = out.findIndex((l) => l.trim() && !l.startsWith('#') && !l.startsWith('//') && !l.includes('['))
     if (ix >= 0 && ix < 3) { meta.title = out[ix].trim(); out.splice(ix, 1) }

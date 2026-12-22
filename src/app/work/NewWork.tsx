@@ -3,11 +3,9 @@ import ClientField from '../../components/ClientField'
 import NewItem from '../../components/NewItem'
 import type { NewProject, Project } from '../../lib/projects'
 
-/** Nuevo trabajo: pide el cliente y el nombre, y solo lo crea cuando confirmas. */
 export default function NewWork({ open, month, client, add, onClose, onCreated }: {
   open: boolean
   month: string
-  /** Si ya sabes de qué cliente es (desde su ficha), no se pregunta. */
   client?: string
   add: (v: NewProject) => Promise<Project | null>
   onClose: () => void

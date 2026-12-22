@@ -12,7 +12,6 @@ import { parseMonthQuery } from '../lib/searchDates'
 import { money } from '../lib/projects'
 import { clientKey } from '../lib/clients'
 
-/** Filtros por tipo: cada uno junta los tipos del índice que le tocan. */
 const FILTERS: { id: string; label: string; types: string[] }[] = [
   { id: 'todo', label: 'Todo', types: [] },
   { id: 'dinero', label: 'Dinero', types: ['Movimiento', 'Préstamo', 'Suscripción', 'Meta', 'Pago'] },
@@ -33,7 +32,6 @@ export default function Palette({ open, onClose, onLock, onSignOut }: { open: bo
   const [loading, setLoading] = useState(false)
   const input = useRef<HTMLInputElement>(null)
   const [filter, setFilter] = useState('todo')
-  // «pagos de octubre», «gastos de septiembre»: se buscan en la base por fecha
   const mq = useMemo(() => parseMonthQuery(q, localISO()), [q])
   const [monthHits, setMonthHits] = useState<{ total: number; rows: Item[] } | null>(null)
   useEffect(() => {
@@ -72,7 +70,6 @@ export default function Palette({ open, onClose, onLock, onSignOut }: { open: bo
     return () => { alive = false }
   }, [mq, nav])
 
-  // Atajos y acciones (siempre disponibles)
   const statics = useMemo<Item[]>(() => [
     ...sections.map((x) => ({ id: `c-${x.id}`, title: x.label, sub: x.blurb, type: 'Ir a', run: () => nav(x.to) })),
     ...sections.flatMap((x) => x.views.map((v) => ({ id: `m-${x.id}-${v.to}`, title: v.label, sub: x.label, type: 'Módulo', run: () => nav(v.to) }))),
@@ -83,7 +80,6 @@ export default function Palette({ open, onClose, onLock, onSignOut }: { open: bo
     { id: 'a-out', title: 'Cerrar sesión', sub: 'Salir de este dispositivo', type: 'Acción', run: onSignOut },
   ], [nav, onLock, onSignOut])
 
-  // Al abrir: trae tus datos para buscar (y los títulos de la bóveda si está desbloqueada)
   useEffect(() => {
     if (!open) return
     setQ(''); setI(0); setFilter('todo')
@@ -115,7 +111,6 @@ export default function Palette({ open, onClose, onLock, onSignOut }: { open: bo
     if (!t && allowed.length) return index.filter((h) => allowed.includes(h.type)).slice(0, 30).map((h) => ({ id: `${h.type}-${h.id}`, title: h.title, sub: h.sub, type: h.type, run: () => nav(h.to) }))
     if (!t) return statics.filter((s) => s.type === 'Ir a' || s.type === 'Acción').slice(0, 9)
     const dynamic: Item[] = index.map((h) => ({ id: `${h.type}-${h.id}`, title: h.title, sub: h.sub, type: h.type, run: () => nav(h.to) }))
-    // Órdenes: «gasto 45 almuerzo», «cobrar barbería», «nueva canción»… (las mismas reglas que ＋ Anotar)
     const orders: Item[] = []
     const asNote = (text: string) => { const e = entender(text, { today: localISO(), clients: [], learned: {} }); return e }
     const g = t.match(/^(?:gasto|gast[eé])\s+(\d+(?:[.,]\d+)?)\s+(.+)$/i)

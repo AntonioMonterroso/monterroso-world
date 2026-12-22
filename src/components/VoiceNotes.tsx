@@ -8,6 +8,7 @@ import { useTable } from '../lib/table'
 import { MAX_SECONDS, SOFT_CAP_BYTES, extFor, fmtBytes, fmtClock, startRecording, usageLevel, usageTotal, type Recorder, type Recording, type VoiceNote } from '../lib/voice'
 import type { Song } from '../lib/music'
 import Field from './Field'
+import Select from './Select'
 
 const BUCKET = 'voice-notes'
 
@@ -19,7 +20,6 @@ function Player({ path }: { path: string }) {
   return <button className="btn btn-ghost" onClick={load} disabled={busy}>{busy ? <Loader2 size={16} className="animate-spin" aria-hidden /> : null} Escuchar</button>
 }
 
-/** Notas de voz privadas. `songId` las limita a una canción. Nunca aparecen en enlaces públicos ni en PDF. */
 export default function VoiceNotes({ songId }: { songId?: string }) {
   const { session } = useAuth()
   const notes = useTable<VoiceNote>('voice_notes', { col: 'created_at', asc: false })
@@ -99,7 +99,7 @@ export default function VoiceNotes({ songId }: { songId?: string }) {
           <audio controls src={take.url} className="w-full" />
           <p className="text-xs" style={{ color: 'var(--ink-faint)' }}>{fmtClock(take.seconds)} · {fmtBytes(take.blob.size)}</p>
           <input className="field" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} aria-label="Nombre de la nota" />
-          {!songId && songs.rows.length > 0 && <select className="field" value={pickSong} onChange={(e) => setPickSong(e.target.value)} aria-label="Canción"><option value="">Sin canción</option>{songs.rows.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}</select>}
+          {!songId && songs.rows.length > 0 && <Select className="field" value={pickSong} onChange={(e) => setPickSong(e.target.value)} aria-label="Canción"><option value="">Sin canción</option>{songs.rows.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}</Select>}
           <div className="flex gap-2"><button className="btn btn-primary" onClick={save} disabled={saving}>{saving && <Loader2 size={16} className="animate-spin" aria-hidden />} Guardar</button><button className="btn btn-ghost" onClick={discard} disabled={saving}>Descartar</button></div>
         </div>
       ) : (

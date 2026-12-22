@@ -9,7 +9,6 @@ export function toneForHour(h: number): Tone {
   return 'night'
 }
 
-/** Ajusta el resplandor de la página según la hora del dispositivo. */
 export function useTone() {
   useEffect(() => {
     const set = () => { document.documentElement.dataset.tone = toneForHour(new Date().getHours()) }

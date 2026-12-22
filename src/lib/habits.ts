@@ -21,12 +21,10 @@ export const SUGGESTIONS: { name: string; target: number; moment: Moment }[] = [
   { name: 'Estirar 5 minutos', target: 7, moment: 'any' },
 ]
 
-/** Lunes (ISO) de la semana de `iso`. */
 export const weekStart = (iso: string) => { const n = dayNum(iso); return isoFromNum(n - ((weekdayOf(n) + 6) % 7)) }
 
 const doneDays = (habitId: string, logs: HabitLog[]) => new Set(logs.filter((l) => l.habit_id === habitId).map((l) => dayNum(l.day)))
 
-/** Veces que se hizo en la semana en curso. */
 export function weekDone(habitId: string, logs: HabitLog[], today: string): number {
   const start = dayNum(weekStart(today))
   const end = start + 6
@@ -35,7 +33,6 @@ export function weekDone(habitId: string, logs: HabitLog[], today: string): numb
   return n
 }
 
-/** Racha amable: días seguidos si es diario; semanas cumplidas si no. La semana o el día en curso no rompen la racha. */
 export function streak(habit: Pick<Habit, 'id' | 'target_per_week'>, logs: HabitLog[], today: string): { count: number; unit: 'días' | 'semanas' } {
   const days = doneDays(habit.id, logs)
   if (habit.target_per_week >= 7) {
@@ -54,7 +51,6 @@ export function streak(habit: Pick<Habit, 'id' | 'target_per_week'>, logs: Habit
   return { count: c, unit: 'semanas' }
 }
 
-/** Avance que no se rompe: días marcados este mes y el mejor mes que has tenido. Un día sin marcar es solo un espacio vacío. */
 export function monthStats(days: string[], today: string): { thisMonth: number; best: number; bestMonth: string | null } {
   const by = new Map<string, Set<string>>()
   for (const d of days) { const k = d.slice(0, 7); by.set(k, (by.get(k) ?? new Set()).add(d)) }

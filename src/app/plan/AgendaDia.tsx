@@ -5,9 +5,8 @@ import { blockApplies, kindMeta, useBlocks } from '../../lib/data'
 import { eventKinds, reminderMeta, useEvents } from '../../lib/events'
 import { fmtMin, localISO, nowMin } from '../../lib/time'
 
-const PX = 60 // píxeles por hora
+const PX = 60
 
-/** Día: una línea de tiempo de hoy. Los bloques son franjas con el color de su tipo y los eventos van encima, con una raya de «ahora». */
 export default function AgendaDia() {
   const { blocks, loading } = useBlocks()
   const ev = useEvents()

@@ -6,9 +6,9 @@ const log = (habit_id: string, day: string): HabitLog => ({ id: habit_id + day, 
 
 describe('semanas', () => {
   it('el lunes de la semana', () => {
-    expect(weekStart('2026-10-01')).toBe('2026-09-28') // jueves → lunes
+    expect(weekStart('2026-10-01')).toBe('2026-09-28')
     expect(weekStart('2026-09-28')).toBe('2026-09-28')
-    expect(weekStart('2026-10-04')).toBe('2026-09-28') // domingo pertenece a la semana que empezó el lunes
+    expect(weekStart('2026-10-04')).toBe('2026-09-28')
   })
   it('cuenta lo hecho esta semana', () => {
     expect(weekDone('a', [log('a', '2026-09-28'), log('a', '2026-10-01'), log('a', '2026-09-27'), log('b', '2026-09-29')], '2026-10-01')).toBe(2)
@@ -26,7 +26,7 @@ describe('racha de hábitos', () => {
   it('semanal: cuenta semanas que cumplieron la meta', () => {
     const h = { id: 'a', target_per_week: 2 }
     const logs = [log('a', '2026-09-28'), log('a', '2026-09-29'), log('a', '2026-09-21'), log('a', '2026-09-22'), log('a', '2026-09-14')]
-    expect(streak(h, logs, '2026-10-01')).toEqual({ count: 2, unit: 'semanas' }) // esta (2) y la pasada (2); la anterior solo 1
+    expect(streak(h, logs, '2026-10-01')).toEqual({ count: 2, unit: 'semanas' })
   })
   it('semanal: la semana en curso sin cumplir todavía no rompe la racha', () => {
     const h = { id: 'a', target_per_week: 3 }

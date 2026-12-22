@@ -72,7 +72,6 @@ export default function SermonPage() {
       {(sermons.error || phasesDb.error || slidesDb.error) && <p role="alert" className="mt-3 rounded-xl px-3 py-2 text-sm" style={{ background: 'var(--aviso-suave)', color: 'var(--aviso-texto)' }}>{sermons.error || phasesDb.error || slidesDb.error}</p>}
       {msg && <p role="alert" className="mt-3 rounded-xl px-3 py-2 text-sm" style={{ background: 'var(--aviso-suave)', color: 'var(--aviso-texto)' }}>{msg}</p>}
 
-      {/* Guion */}
       <section className="mt-10" aria-labelledby="guion">
         <h2 id="guion" className="font-display text-2xl">Guion</h2>
         <p className="mt-1 text-sm" style={{ color: 'var(--ink-soft)' }}>Las fases de tu mensaje, en orden. Te sirven de guía mientras predicas.</p>
@@ -100,7 +99,6 @@ export default function SermonPage() {
         </div>
       </section>
 
-      {/* Diapositivas */}
       <section className="mt-12" aria-labelledby="diaps">
         <h2 id="diaps" className="font-display text-2xl">Diapositivas</h2>
         <p className="mt-1 text-sm" style={{ color: 'var(--ink-soft)' }}>Lo que verá la congregación en la pantalla. Versículos, frases, imágenes y presentaciones de Canva.</p>

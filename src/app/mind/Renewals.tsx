@@ -7,12 +7,12 @@ import { syncReminder } from '../../lib/remind'
 import { useTable } from '../../lib/table'
 import { localISO } from '../../lib/time'
 import { Empty, ErrorBar } from '../money/shared'
+import Select from '../../components/Select'
 
 type D = { id?: string; name: string; every_n: string; unit: Unit; next_due: string; lead: string; note: string }
 const blank = (name = ''): D => ({ name, every_n: '1', unit: 'year', next_due: localISO(), lead: '14', note: '' })
 const LEADS = [{ d: 3, l: '3 días' }, { d: 7, l: '1 semana' }, { d: 14, l: '2 semanas' }, { d: 30, l: '1 mes' }]
 
-/** Vencimientos: lo que se renueva solo y se olvida. Avisa con tiempo y, al renovar, programa el siguiente. */
 export default function Renewals() {
   const db = useTable<Renewal>('renewals', { col: 'next_due', asc: true })
   const today = localISO()
@@ -80,7 +80,7 @@ export default function Renewals() {
             <label className="grid gap-2 text-sm">Qué se vence<input autoFocus className="field" value={d.name} maxLength={120} onChange={(e) => setD({ ...d, name: e.target.value })} placeholder="Seguro del carro" /></label>
             <div className="grid grid-cols-[5rem_1fr] gap-3">
               <label className="grid gap-2 text-sm">Cada<input className="field" inputMode="numeric" value={d.every_n} onChange={(e) => setD({ ...d, every_n: e.target.value.replace(/\D/g, '') })} /></label>
-              <label className="grid gap-2 text-sm">&nbsp;<select className="field" value={d.unit} onChange={(e) => setD({ ...d, unit: e.target.value as Unit })}>{(Object.keys(UNIT_LABEL) as Unit[]).map((u) => <option key={u} value={u}>{UNIT_LABEL[u][1]}</option>)}</select></label>
+              <label className="grid gap-2 text-sm">&nbsp;<Select className="field" value={d.unit} onChange={(e) => setD({ ...d, unit: e.target.value as Unit })}>{(Object.keys(UNIT_LABEL) as Unit[]).map((u) => <option key={u} value={u}>{UNIT_LABEL[u][1]}</option>)}</Select></label>
             </div>
             <label className="grid gap-2 text-sm">Próximo vencimiento<input type="date" className="field" value={d.next_due} onChange={(e) => setD({ ...d, next_due: e.target.value })} /></label>
             <fieldset><legend className="mb-2 text-sm">Avisarme con</legend>

@@ -1,8 +1,6 @@
-/** Plan del día sugerido: pone tus prioridades en los huecos libres, lo difícil cerca de tu mejor hora y suave si vienes sin batería. */
 export type Span = { start: number; end: number }
 export type PlanItem = { start: number; min: number; title: string }
 
-/** Huecos libres entre lo ocupado, desde `from` hasta `until`, de al menos `minLen` minutos. */
 export function freeGaps(busy: Span[], from: number, until = 21 * 60, minLen = 25): Span[] {
   const sorted = busy.filter((b) => b.end > from && b.start < until).sort((a, b) => a.start - b.start)
   const gaps: Span[] = []
@@ -15,7 +13,6 @@ export function freeGaps(busy: Span[], from: number, until = 21 * 60, minLen = 2
   return gaps
 }
 
-/** La hora del día en que más enfoque has acumulado (necesita al menos 5 sesiones; si no, no opina). */
 export function peakHour(sessions: { actual_min: number; started_at: string }[]): number | null {
   if (sessions.length < 5) return null
   const by = new Array<number>(24).fill(0)

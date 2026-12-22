@@ -3,11 +3,9 @@ import { supabase } from './supabase'
 const BUCKET = 'inspiration'
 export const MAX_SIDE = 1600
 
-// En desarrollo con servidor falso no hay almacenamiento real: se guarda en memoria.
 const mem = new Map<string, string>()
 const mocked = () => import.meta.env.DEV && typeof localStorage !== 'undefined' && Boolean(localStorage.getItem('mw_mock'))
 
-/** Reduce la imagen antes de subirla (lado máximo 1600 px, JPEG): ahorra datos y espacio. */
 export async function compressImage(file: File, maxSide = MAX_SIDE, quality = 0.82): Promise<Blob> {
   const bmp = await createImageBitmap(file)
   const scale = Math.min(1, maxSide / Math.max(bmp.width, bmp.height))
@@ -37,7 +35,6 @@ export async function removeImage(path: string): Promise<void> {
   await supabase.storage.from(BUCKET).remove([path])
 }
 
-/** Enlaces temporales (1 hora) para mostrar imágenes privadas. */
 export async function signedUrls(paths: string[]): Promise<Record<string, string>> {
   const out: Record<string, string> = {}
   if (mocked()) { for (const p of paths) { const u = mem.get(p); if (u) out[p] = u } return out }
@@ -47,7 +44,6 @@ export async function signedUrls(paths: string[]): Promise<Record<string, string
   return out
 }
 
-// ───────── genérico por bucket (notas de voz, etc.) ─────────
 export async function uploadBlob(bucket: string, userId: string | undefined, blob: Blob, ext: string, contentType: string): Promise<string> {
   const path = `${userId ?? 'dev'}/${crypto.randomUUID()}.${ext}`
   if (mocked()) { mem.set(`${bucket}/${path}`, URL.createObjectURL(blob)); return path }

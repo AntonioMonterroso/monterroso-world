@@ -3,7 +3,6 @@ import { useLocation } from 'react-router-dom'
 import { SegNav, TabOutlet, type NavTab } from '../../components/ui'
 
 const B = '/app/dinero'
-/** Cinco secciones; cada una agrupa pantallas que antes eran pestañas sueltas y se eligen en la segunda fila. */
 const SECTIONS: { id: string; label: string; icon: NavTab['icon']; hint: string; views: { to: string; label: string }[] }[] = [
   { id: 'hoy', label: 'Resumen', icon: LayoutDashboard, hint: '¿Cuánto puedo gastar?', views: [{ to: B, label: 'Resumen' }] },
   { id: 'entra', label: 'Lo que entra', icon: CalendarCheck, hint: '¿Quién me falta pagar?', views: [{ to: `${B}/entra`, label: 'Mensualidades' }] },

@@ -8,7 +8,6 @@ import ChordSheet from './ChordSheet'
 
 const SIZES = ['md', 'lg', 'xl'] as const
 
-/** Modo escenario: letra grande, desplazamiento automático y pantalla encendida. Con ?s=<setlist>&i=<n> avanza por el setlist. */
 export default function Stage() {
   const { id } = useParams()
   const [sp] = useSearchParams()
@@ -21,24 +20,21 @@ export default function Stage() {
 
   const [semis, setSemis] = useState(Number(sp.get('t') ?? 0) || 0)
   const [size, setSizeRaw] = useState(() => { try { const n = Number(localStorage.getItem('mw_stage_size')); return n >= 0 && n <= 2 && localStorage.getItem('mw_stage_size') !== null ? n : 1 } catch { return 1 } })
-  const setSize = (f: (n: number) => number) => setSizeRaw((n) => { const v = f(n); try { localStorage.setItem('mw_stage_size', String(v)) } catch { /* sin almacenamiento */ } return v })
-  // Deslizar a los lados cambia de canción dentro del setlist
+  const setSize = (f: (n: number) => number) => setSizeRaw((n) => { const v = f(n); try { localStorage.setItem('mw_stage_size', String(v)) } catch { } return v })
   const touch = useRef<{ x: number; y: number } | null>(null)
   const swiped = useRef(false)
-  const [speed, setSpeed] = useState(0) // px por segundo
+  const [speed, setSpeed] = useState(0)
   const [bar, setBar] = useState(true)
   const scroller = useRef<HTMLDivElement>(null)
 
   useEffect(() => { setSemis(Number(sp.get('t') ?? 0) || 0) }, [id, sp])
 
-  // Pantalla encendida mientras tocas
   useEffect(() => {
     let lock: WakeLockSentinel | null = null
     navigator.wakeLock?.request('screen').then((l) => { lock = l }).catch(() => {})
     return () => { lock?.release().catch(() => {}) }
   }, [])
 
-  // Autoscroll
   useEffect(() => {
     if (!speed) return
     let raf = 0, last = performance.now(), acc = 0

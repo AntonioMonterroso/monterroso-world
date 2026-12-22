@@ -1,7 +1,5 @@
 import { getSettings, patchSettings } from './settings'
 
-/** Apariencia: claro, oscuro o seguir al teléfono, y una paleta que cambia el tono de la marca y de los fondos.
- *  Los colores de las tres áreas (azul, rosa y verde) nunca cambian. Se guarda en tu usuario y en este dispositivo (para no parpadear al abrir). */
 export type Mode = 'claro' | 'oscuro' | 'auto'
 export type Appearance = { mode: Mode; palette: string; h: number; s: number; daily: boolean; day?: string }
 
@@ -23,7 +21,6 @@ export function clean(raw: unknown): Appearance {
   }
 }
 
-/** Una paleta al azar que cambia solo una vez al día (misma cuenta cada vez que abres ese día). */
 export function surprise(seed: number): Pick<Appearance, 'palette' | 'h' | 's' | 'mode'> {
   const r = (n: number) => { const x = Math.sin(seed * 9301 + n * 49297) * 233280; return x - Math.floor(x) }
   return { palette: `${NAMES[Math.floor(r(1) * NAMES.length)]} (sorpresa)`, h: Math.floor(r(2) * 360), s: 60 + Math.floor(r(3) * 40), mode: r(4) < 0.5 ? 'claro' : 'oscuro' }
@@ -44,17 +41,16 @@ export function apply(a: Appearance) {
 
 export function readLocal(): Appearance { try { return clean(JSON.parse(localStorage.getItem(KEY) ?? 'null')) } catch { return DEFAULT } }
 export function saveAppearance(a: Appearance) {
-  try { localStorage.setItem(KEY, JSON.stringify(a)) } catch { /* sin almacenamiento */ }
+  try { localStorage.setItem(KEY, JSON.stringify(a)) } catch { }
   apply(a)
   void patchSettings({ appearance: a } as never)
 }
-/** Al abrir: aplica lo guardado en este dispositivo y luego lo de tu usuario; con «sorpréndeme cada día» cambia la paleta una vez al día. */
 export async function bootAppearance(today: string) {
   apply(readLocal())
   const s = await getSettings().catch(() => ({}))
   let a = (s as { appearance?: unknown }).appearance ? clean((s as { appearance?: unknown }).appearance) : readLocal()
   if (a.daily && a.day !== today) a = { ...a, ...surprise(dayNum(today)), day: today }
-  try { localStorage.setItem(KEY, JSON.stringify(a)) } catch { /* sin almacenamiento */ }
+  try { localStorage.setItem(KEY, JSON.stringify(a)) } catch { }
   apply(a)
   if (a.daily) void patchSettings({ appearance: a } as never)
   if (typeof matchMedia !== 'undefined') matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => { if (readLocal().mode === 'auto') apply(readLocal()) })

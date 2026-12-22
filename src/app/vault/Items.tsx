@@ -11,6 +11,7 @@ import { chip } from '../money/shared'
 import VaultSettings from './VaultSettings'
 import type { VaultMeta } from '../../lib/vault'
 import { PageHeader } from '../../components/ui'
+import Select from '../../components/Select'
 
 type Row = { id: string; category: Category; critical: boolean; project_id: string | null; ciphertext: string; iv: string; updated_at: string }
 type Item = { id: string; category: Category; critical: boolean; project_id: string | null; payload: ItemPayload | null; updated_at: string }
@@ -52,7 +53,6 @@ export default function Items({ dk, meta, onMeta, userName }: { dk: DataKey; met
   const [busy, setBusy] = useState(false)
   const [sp, setSp] = useSearchParams()
 
-  // Viene del buscador (bóveda desbloqueada): abre ese elemento
   useEffect(() => {
     const id = sp.get('abrir')
     if (!id || !ready) return
@@ -60,7 +60,6 @@ export default function Items({ dk, meta, onMeta, userName }: { dk: DataKey; met
     setSp({}, { replace: true })
   }, [sp, ready, items, setSp])
 
-  // Descifra en este dispositivo todo lo que llega del servidor
   useEffect(() => {
     let alive = true
     ;(async () => {
@@ -124,7 +123,7 @@ export default function Items({ dk, meta, onMeta, userName }: { dk: DataKey; met
         <Search size={16} aria-hidden className="absolute top-1/2 left-4 -translate-y-1/2" style={{ color: 'var(--ink-faint)' }} />
         <input className="field pl-10" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar" aria-label="Buscar en la bóveda" autoComplete="off" />
       </div>
-      <div role="group" aria-label="Categoría" className="mt-3 flex gap-2 overflow-x-auto pb-1">
+      <div role="group" aria-label="Categoría" className="mt-3 flex flex-wrap gap-2">
         {([{ id: 'all', label: 'Todo' }, ...CATEGORIES] as { id: Category | 'all'; label: string }[]).map((c) => <button key={c.id} aria-pressed={cat === c.id} onClick={() => setCat(c.id)} className="min-h-11 shrink-0 rounded-full border px-4 text-sm" style={chip(cat === c.id)}>{c.label}</button>)}
       </div>
 
@@ -157,7 +156,6 @@ export default function Items({ dk, meta, onMeta, userName }: { dk: DataKey; met
 
       {toast && <div role="status" className="fixed left-1/2 z-50 -translate-x-1/2 rounded-full px-5 py-3 text-sm" style={{ bottom: 'calc(8rem + env(safe-area-inset-bottom))', background: 'var(--surface-2)', border: '1px solid var(--line)' }}>{toast}</div>}
 
-      {/* Ver */}
       <Sheet open={Boolean(open) && !draft} title={open?.payload?.title ?? 'Elemento'} onClose={() => setOpenId(null)}>
         {open && (open.payload ? (
           <div className="grid gap-3">
@@ -173,7 +171,6 @@ export default function Items({ dk, meta, onMeta, userName }: { dk: DataKey; met
         ) : <p className="text-sm" style={{ color: 'var(--aviso-texto)' }}>Este elemento no se pudo descifrar con la llave actual.</p>)}
       </Sheet>
 
-      {/* Crear / editar */}
       <Sheet open={Boolean(draft)} title={draft?.id ? 'Editar' : 'Nuevo elemento'} onClose={() => { setDraft(null); setErr('') }}>
         {draft && (
           <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); void save() }}>
@@ -199,7 +196,7 @@ export default function Items({ dk, meta, onMeta, userName }: { dk: DataKey; met
               <button type="button" className="btn btn-ghost w-fit" onClick={() => setDraft({ ...draft, fields: [...draft.fields, { label: '', value: '', secret: true }] })}><Plus size={16} aria-hidden /> Agregar campo</button>
             </div>
             <label className="grid gap-2 text-sm">Notas<textarea className="field py-3" rows={3} value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} maxLength={4000} /></label>
-            {projects.rows.length > 0 && <label className="grid gap-2 text-sm">Ligar a un trabajo (opcional)<select className="field" value={draft.project_id} onChange={(e) => setDraft({ ...draft, project_id: e.target.value })}><option value="">—</option>{projects.rows.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}</select></label>}
+            {projects.rows.length > 0 && <label className="grid gap-2 text-sm">Ligar a un trabajo (opcional)<Select className="field" value={draft.project_id} onChange={(e) => setDraft({ ...draft, project_id: e.target.value })}><option value="">—</option>{projects.rows.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}</Select></label>}
             <label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" className="size-5" checked={draft.critical} onChange={(e) => setDraft({ ...draft, critical: e.target.checked })} /> Marcar como crítica (por ejemplo, service_role)</label>
             {err && <p role="alert" className="text-sm" style={{ color: 'var(--aviso-texto)' }}>{err}</p>}
             <button className="btn btn-primary w-fit" disabled={busy}>{busy && <Loader2 size={16} className="animate-spin" aria-hidden />} Guardar cifrado</button>

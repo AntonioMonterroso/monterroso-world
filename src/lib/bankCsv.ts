@@ -1,8 +1,5 @@
-/** Estado de cuenta del banco en CSV (BI, Banrural, BAM, G&T… cada uno exporta distinto):
- *  detecta las columnas de fecha, descripción y monto (o débito/crédito) y arma movimientos para revisar antes de guardar. */
 export type BankRow = { date: string; desc: string; amount: number; kind: 'income' | 'expense' }
 
-/** Separa una línea CSV respetando comillas. */
 export function splitCsv(line: string, sep: string): string[] {
   const out: string[] = []
   let cur = '', q = false
@@ -18,7 +15,6 @@ export function splitCsv(line: string, sep: string): string[] {
 
 const n = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
 
-/** «1,234.50», «-45.00», «Q 1.234,50», «(45.00)» → número. */
 export function parseAmount(raw: string): number | null {
   let s = raw.replace(/[Qq$\s]|GTQ/g, '')
   if (!s) return null
@@ -33,7 +29,6 @@ export function parseAmount(raw: string): number | null {
   return Number.isFinite(v) ? (neg ? -v : v) : null
 }
 
-/** «15/10/2026», «2026-10-15», «15-10-26» → ISO. Los bancos de Guatemala usan día/mes. */
 export function parseDate(raw: string): string | null {
   const s = raw.trim()
   let m = /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/.exec(s)
@@ -49,7 +44,6 @@ export function parseBankCsv(text: string): Parsed {
   const lines = text.replace(/\r\n?/g, '\n').split('\n').filter((l) => l.trim())
   if (!lines.length) return { rows: [], skipped: 0, columns: null }
   const sep = [';', ',', '\t'].map((c) => ({ c, k: (lines.slice(0, 10).join('\n').match(new RegExp(c === '\t' ? '\t' : `\\${c}`, 'g')) ?? []).length })).sort((a, b) => b.k - a.k)[0].c
-  // La fila de encabezados: la primera que nombra una fecha
   const hi = lines.findIndex((l) => /fecha|date/i.test(l))
   if (hi < 0) return { rows: [], skipped: lines.length, columns: null }
   const head = splitCsv(lines[hi], sep).map(n)
@@ -77,7 +71,6 @@ export function parseBankCsv(text: string): Parsed {
   return { rows, skipped, columns: { date, desc, ...(amount >= 0 && debit < 0 && credit < 0 ? { amount } : {}), ...(debit >= 0 ? { debit } : {}), ...(credit >= 0 ? { credit } : {}) } }
 }
 
-/** ¿Ya lo tenías anotado? Mismo tipo y monto, con fecha a 3 días o menos. */
 export function isDuplicate(r: BankRow, existing: { kind: string; amount: number; tx_date: string }[]): boolean {
   const t = new Date(`${r.date}T12:00:00`).getTime()
   return existing.some((x) => x.kind === r.kind && Math.abs(Number(x.amount) - r.amount) < 0.005 && Math.abs(new Date(`${x.tx_date}T12:00:00`).getTime() - t) <= 3 * 86_400_000)

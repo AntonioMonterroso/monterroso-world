@@ -1,5 +1,3 @@
-// Desbloqueo con huella o Face ID mediante WebAuthn + extensión PRF.
-// La llave de datos se guarda cifrada en este dispositivo con un secreto que solo el autenticador puede reproducir.
 import { dataKeyFromRaw, openBytes, sealBytes, b64, unb64, type DataKey } from './vault'
 
 const STORE = 'mw_bio'
@@ -10,7 +8,7 @@ type Stored = { credId: string; iv: string; ct: string }
 const read = (): Stored | null => { try { const r = localStorage.getItem(STORE); return r ? (JSON.parse(r) as Stored) : null } catch { return null } }
 
 export const bioEnrolled = () => read() !== null
-export const removeBio = () => { try { localStorage.removeItem(STORE) } catch { /* sin almacenamiento */ } }
+export const removeBio = () => { try { localStorage.removeItem(STORE) } catch { } }
 
 export async function bioSupported(): Promise<boolean> {
   try {
@@ -36,7 +34,6 @@ async function prfSecret(credId: Uint8Array | null): Promise<{ secret: CryptoKey
   return { secret, credId: new Uint8Array(cred.rawId) }
 }
 
-/** Registra este dispositivo. Lanza si el autenticador no admite PRF. */
 export async function enrollBio(dk: DataKey, userName: string): Promise<void> {
   const created = (await navigator.credentials.create({
     publicKey: {

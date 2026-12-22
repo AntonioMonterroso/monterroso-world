@@ -1,4 +1,3 @@
-/** Genera una imagen cuadrada con un versículo o frase, y la comparte (o la descarga). */
 export async function shareQuote(text: string, reference?: string | null) {
   const S = 1080
   const c = document.createElement('canvas')
@@ -43,7 +42,7 @@ export async function shareQuote(text: string, reference?: string | null) {
   if (!blob) return
   const file = new File([blob], 'frase.png', { type: 'image/png' })
   if (navigator.canShare?.({ files: [file] })) {
-    try { await navigator.share({ files: [file] }); return } catch { /* cancelado */ }
+    try { await navigator.share({ files: [file] }); return } catch { }
   }
   const a = document.createElement('a')
   a.href = URL.createObjectURL(blob)

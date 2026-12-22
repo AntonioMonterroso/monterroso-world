@@ -1,10 +1,3 @@
-// Bóveda cifrada de extremo a extremo (todo ocurre en el dispositivo).
-//
-//  clave maestra ──PBKDF2──▶ KEK ──cifra──▶ DK (llave de datos, 256 bits, aleatoria)
-//  código de recuperación ──PBKDF2──▶ KEK₂ ──cifra──▶ la misma DK
-//  DK ──AES-256-GCM, IV propio por ítem, id del ítem como dato autenticado──▶ cada ítem
-//
-// El servidor guarda solo: sal, iteraciones, DK cifrada (dos veces) y los ítems cifrados.
 
 const enc = new TextEncoder()
 const dec = new TextDecoder()
@@ -32,7 +25,6 @@ export type Field = { label: string; value: string; secret: boolean }
 export type ItemPayload = { title: string; url?: string; fields: Field[]; notes?: string }
 export type ItemRow = { ciphertext: string; iv: string }
 
-// ───────── base64 ─────────
 export const b64 = (b: ArrayBuffer | Uint8Array) => {
   const u = new Uint8Array(b)
   let s = ''
@@ -42,7 +34,6 @@ export const b64 = (b: ArrayBuffer | Uint8Array) => {
 export const unb64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0))
 const rand = (n: number) => crypto.getRandomValues(new Uint8Array(n))
 
-// ───────── primitivas ─────────
 async function kek(secret: string, salt: Uint8Array, iterations: number): Promise<CryptoKey> {
   const base = await crypto.subtle.importKey('raw', enc.encode(secret.normalize('NFKC')), 'PBKDF2', false, ['deriveKey'])
   return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: salt as BufferSource, iterations, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt'])
@@ -67,11 +58,10 @@ const unpack = (s: string) => { const [iv, ct] = s.split('.'); if (!iv || !ct) t
 
 const toDataKey = async (raw: Uint8Array): Promise<DataKey> => ({ raw, key: await crypto.subtle.importKey('raw', raw as BufferSource, 'AES-GCM', false, ['encrypt', 'decrypt']) })
 
-// ───────── código de recuperación ─────────
-const B32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ' // Crockford: sin I, L, O, U
+const B32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'
 
 export function newRecoveryCode(): string {
-  const bytes = rand(20) // 160 bits
+  const bytes = rand(20)
   let bits = '', out = ''
   for (const b of bytes) bits += b.toString(2).padStart(8, '0')
   for (let i = 0; i < bits.length; i += 5) out += B32[parseInt(bits.slice(i, i + 5), 2)]
@@ -80,7 +70,6 @@ export function newRecoveryCode(): string {
 
 export const normalizeRecovery = (c: string) => c.toUpperCase().replace(/O/g, '0').replace(/[IL]/g, '1').replace(/[^0-9A-Z]/g, '')
 
-// ───────── bóveda ─────────
 type Opts = { iterations?: number; recIterations?: number }
 
 export async function createVault(master: string, opts: Opts = {}): Promise<{ meta: VaultMeta; recoveryCode: string; dk: DataKey }> {
@@ -110,20 +99,17 @@ export async function unlockWithRecovery(meta: VaultMeta, code: string): Promise
   return toDataKey(await open(await kek(normalizeRecovery(code), unb64(meta.rec_salt), meta.rec_iterations), iv, ct, 'dk:recovery'))
 }
 
-/** Nueva clave maestra: solo se vuelve a cifrar la llave de datos; los ítems no cambian. */
 export async function rewrapMaster(dk: DataKey, newMaster: string, iterations = KDF_ITERATIONS): Promise<Pick<VaultMeta, 'kdf_salt' | 'kdf_iterations' | 'wrapped_dk_master'>> {
   const salt = rand(16)
   return { kdf_salt: b64(salt), kdf_iterations: iterations, wrapped_dk_master: pack(await seal(await kek(newMaster, salt, iterations), dk.raw, 'dk:master')) }
 }
 
-/** Código de recuperación nuevo (el anterior deja de servir). */
 export async function rewrapRecovery(dk: DataKey, recIterations = REC_ITERATIONS): Promise<{ recoveryCode: string; fields: Pick<VaultMeta, 'rec_salt' | 'rec_iterations' | 'wrapped_dk_recovery'> }> {
   const code = newRecoveryCode()
   const salt = rand(16)
   return { recoveryCode: code, fields: { rec_salt: b64(salt), rec_iterations: recIterations, wrapped_dk_recovery: pack(await seal(await kek(normalizeRecovery(code), salt, recIterations), dk.raw, 'dk:recovery')) } }
 }
 
-// ───────── ítems ─────────
 export async function encryptItem(dk: DataKey, id: string, payload: ItemPayload): Promise<ItemRow> {
   const s = await seal(dk.key, enc.encode(JSON.stringify(payload)), `item:${id}`)
   return { ciphertext: s.ct, iv: s.iv }
@@ -134,8 +120,6 @@ export async function decryptItem(dk: DataKey, id: string, row: ItemRow): Promis
   try { return JSON.parse(dec.decode(plain)) as ItemPayload } catch { throw new VaultError('bad_data') }
 }
 
-// ───────── utilidades ─────────
-/** Estimación sencilla para guiar al elegir la clave maestra. */
 export function masterStrength(pw: string): { score: 0 | 1 | 2 | 3 | 4; label: string } {
   const classes = [/[a-z]/, /[A-Z]/, /\d/, /[^A-Za-z0-9]/].filter((r) => r.test(pw)).length
   const words = pw.trim().split(/\s+/).length

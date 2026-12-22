@@ -1,10 +1,9 @@
 import { Users, Activity, BookOpen, Briefcase, Calendar, CalendarClock, CalendarDays, ChefHat, Clock, DoorOpen, Dumbbell, FileText, Globe2, Handshake, Home, KeyRound, Lightbulb, ListChecks, ListMusic, MapPin, Music, Palette, Send, ShoppingBag, StickyNote, Sunrise, Sun, Trophy, Wallet, Zap, Bookmark, Link2, type LucideIcon } from 'lucide-react'
 
-/** Las seis secciones del sistema (más Privado) y lo que vive en cada una. Las direcciones de siempre se conservan. */
 export type Area = 'web' | 'musica' | 'personal'
-export type Sub = { to: string; label: string; match?: string[]; end?: boolean; /** también cuenta cuando ninguna otra sub coincide */ fallback?: boolean }
-export type View = { subs?: Sub[]; to: string; label: string; icon: LucideIcon; /** direcciones que cuentan como esta vista */ match: string[]; end?: boolean; group?: string; hint?: string }
-export type Section = { id: 'hoy' | 'agenda' | 'dinero' | 'trabajo' | 'musica' | 'personal' | 'privado'; label: string; to: string; icon: LucideIcon; area: Area | null; blurb: string; views: View[]; /** direcciones de la sección que no tienen pestaña */ also?: string[] }
+export type Sub = { to: string; label: string; match?: string[]; end?: boolean; fallback?: boolean }
+export type View = { subs?: Sub[]; to: string; label: string; icon: LucideIcon; match: string[]; end?: boolean; group?: string; hint?: string }
+export type Section = { id: 'hoy' | 'agenda' | 'dinero' | 'trabajo' | 'musica' | 'personal' | 'privado'; label: string; to: string; icon: LucideIcon; area: Area | null; blurb: string; views: View[]; also?: string[] }
 
 const A = '/app'
 export const sections: Section[] = [
@@ -54,14 +53,12 @@ export const sections: Section[] = [
 export const sectionById = (id: string) => sections.find((s) => s.id === id)
 
 const starts = (path: string, p: string) => path === p || path.startsWith(p + '/')
-/** La vista (pestaña) a la que pertenece una dirección: gana la coincidencia más larga. */
 function bestView(path: string): { section: Section; view: View; len: number } | null {
   let best: { section: Section; view: View; len: number } | null = null
   for (const s of sections) for (const v of s.views) for (const m of v.match) if (starts(path, m) && (!best || m.length > best.len)) best = { section: s, view: v, len: m.length }
   return best
 }
 
-/** La sección en la que estás según la dirección. */
 export function sectionOf(pathname: string): { section: Section; view: View | null } {
   const path = pathname.replace(/\/$/, '') || '/app'
   if (path === '/app') return { section: sections[0], view: null }

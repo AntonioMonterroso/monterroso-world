@@ -4,8 +4,8 @@ import { Group, Row } from '../../components/ui'
 import type { TimeLog } from '../../lib/clientNotes'
 import { money, type Payment, type Project } from '../../lib/projects'
 import { fmtHours, minutesSince, perHour, readTimer, startTimer, stopTimer, type Running } from '../../lib/workTimer'
+import Select from '../../components/Select'
 
-/** Horas por trabajo: cronómetro de un toque, horas a mano y cuánto te sale por hora con lo que ya cobraste. */
 export default function WorkHours({ client, projects, payments, hours, addHours, removeHours }: { client: string; projects: Project[]; payments: Payment[]; hours: TimeLog[]; addHours: (h: Omit<TimeLog, 'id'>) => void; removeHours: (id: string) => void }) {
   const [run, setRun] = useState<Running | null>(() => readTimer())
   const [now, setNow] = useState(() => Date.now())
@@ -29,7 +29,7 @@ export default function WorkHours({ client, projects, payments, hours, addHours,
     <Group title="Horas" footer="Para saber cuánto te sale cada hora. Solo corre un cronómetro a la vez y sigue aunque cierres la app.">
       <li className="row"><div className="flex w-full flex-wrap items-center gap-2 px-4 py-3">
         <Timer size={16} aria-hidden />
-        {projects.length > 1 && !mineRunning && <select className="field !min-h-11 !w-auto flex-1" value={pid} onChange={(e) => setPid(e.target.value)} aria-label="Trabajo">{projects.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}</select>}
+        {projects.length > 1 && !mineRunning && <Select className="field !min-h-11 !w-auto flex-1" value={pid} onChange={(e) => setPid(e.target.value)} aria-label="Trabajo">{projects.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}</Select>}
         {mineRunning
           ? <><span className="flex-1 text-sm"><strong style={{ fontVariantNumeric: 'tabular-nums' }}>{fmtHours(minutesSince(mineRunning.start, now))}</strong> en {projects.find((p) => p.id === mineRunning.projectId)?.title}</span><button className="btn btn-primary btn-chico" onClick={stop}><Square size={14} aria-hidden /> Detener y guardar</button></>
           : <button className="btn btn-sec btn-chico" onClick={start} disabled={!pid}><Play size={14} aria-hidden /> Empezar a contar</button>}

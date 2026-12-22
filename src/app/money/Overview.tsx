@@ -59,7 +59,6 @@ export default function Overview() {
   const inc = useMemo(() => incomingTotals(monthlyClients(work.projects, work.payments, month)), [work.projects, work.payments, month])
   const free = useMemo(() => freeToSpend(money_.available, soon), [money_.available, soon])
 
-  // Cobros ya recibidos en Trabajo cuentan como ingreso (freelance web) sin registrarlos dos veces
   const extra = useMemo(() => work.payments.filter((p) => p.paid_at).map((p) => ({ currency: work.projects.find((x) => x.id === p.project_id)?.currency ?? 'GTQ', amount: Number(p.amount), date: p.paid_at! })), [work.payments, work.projects])
 
   const totals = useMemo(() => monthTotals(txs.rows, month, extra), [txs.rows, month, extra])
@@ -73,7 +72,6 @@ export default function Overview() {
   const alerts = useMemo(() => budgetStatus(budgets.rows, txs.rows, month).filter((b) => b.state !== 'ok'), [budgets.rows, txs.rows, month])
   const due = useMemo(() => subs.rows.filter((s) => s.active && dayNum(s.next_due) - dayNum(today) <= 14).slice(0, 4), [subs.rows, today])
   const lt = useMemo(() => loanTotals(loans.rows, pays.rows), [loans.rows, pays.rows])
-  // Tus áreas, más cualquier clave con ingresos que ya no exista en la lista (p. ej. un área borrada)
   const areaRows = useMemo(() => [...tax.areas.map((a) => ({ key: a.key, name: a.name, color: a.color })), ...Object.keys(byArea).filter((k) => !tax.areas.some((a) => a.key === k) && byArea[k] > 0).map((k) => tax.areaMeta(k))], [tax, byArea])
   const areaMax = Math.max(1, ...Object.values(byArea))
 

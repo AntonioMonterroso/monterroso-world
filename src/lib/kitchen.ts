@@ -28,10 +28,8 @@ export const mealLabel = (m: Meal) => MEALS.find((x) => x.id === m)?.label ?? m
 
 export const PANTRY_CATEGORIES = ['Proteínas', 'Lácteos y huevos', 'Verduras y hierbas', 'Pan, masa y tortillas', 'Pastas y granos', 'Especias', 'Aceites y vinagres', 'Salsas y enlatados', 'Dulces y bebidas', 'Otro']
 
-/** Minúsculas y sin tildes, para comparar nombres de ingredientes. */
 export const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim()
 
-/** Ingredientes necesarios (no opcionales y controlados por la despensa) que no hay en casa. */
 export function missing(r: Pick<Recipe, 'ingredients'>, pantry: Pick<PantryItem, 'name' | 'have'>[]): string[] {
   const have = new Set(pantry.filter((p) => p.have).map((p) => norm(p.name)))
   const out: string[] = []
@@ -42,14 +40,12 @@ export function missing(r: Pick<Recipe, 'ingredients'>, pantry: Pick<PantryItem,
   return out
 }
 
-/** Recetas ordenadas para «¿qué cocino hoy?»: primero las que tienen todo, luego las que piden menos cosas; favoritas antes. */
 export function rankRecipes<T extends Pick<Recipe, 'ingredients' | 'favorite' | 'title'>>(rs: T[], pantry: Pick<PantryItem, 'name' | 'have'>[]) {
   return rs
     .map((r) => ({ r, miss: missing(r, pantry) }))
     .sort((a, b) => a.miss.length - b.miss.length || Number(b.r.favorite) - Number(a.r.favorite) || a.r.title.localeCompare(b.r.title, 'es'))
 }
 
-/** Busca en la despensa el ingrediente que menciona una línea escrita a mano («2 tazas de avena» → Avena). Gana el nombre más largo. */
 export function guessKey(line: string, pantry: Pick<PantryItem, 'name'>[]): string | null {
   const l = ` ${norm(line)} `
   let best: string | null = null
@@ -60,8 +56,6 @@ export function guessKey(line: string, pantry: Pick<PantryItem, 'name'>[]): stri
   return best
 }
 
-/** Convierte el texto del editor (una línea por ingrediente; «(opcional)» al final lo marca opcional) en ingredientes.
- *  Las líneas que no cambiaron conservan el ingrediente que ya tenían, aunque no esté en la despensa (p. ej. Leche). */
 export function parseIngredients(text: string, pantry: Pick<PantryItem, 'name'>[], prev: Ingredient[] = []): Ingredient[] {
   return text.split('\n').map((s) => s.trim()).filter(Boolean).map((s) => {
     const opt = /\(opcional\)\s*$/i.test(s)
@@ -73,13 +67,11 @@ export function parseIngredients(text: string, pantry: Pick<PantryItem, 'name'>[
 }
 export const ingredientsText = (is: Ingredient[]) => is.map((i) => (i.opt ? `${i.n} (opcional)` : i.n)).join('\n')
 
-/** Nombres que todavía no están pendientes en Por comprar (sin repetir). */
 export function toShop(names: string[], pending: { name: string }[]): string[] {
   const seen = new Set(pending.map((p) => norm(p.name)))
   return names.filter((n) => { const k = norm(n); if (seen.has(k)) return false; seen.add(k); return true })
 }
 
-/** Cambia las cantidades de una línea de ingrediente según las porciones («2 tazas» × 1.5 → «3 tazas»; «1/2 cebolla» × 2 → «1 cebolla»). */
 export function scaleLine(text: string, factor: number): string {
   if (!(factor > 0) || factor === 1) return text
   const fmt = (n: number) => {
@@ -91,7 +83,6 @@ export function scaleLine(text: string, factor: number): string {
     if (f) return whole ? `${whole} ${f}` : f
     return String(r).replace('.', ',')
   }
-  // «1 1/2», «1/2», «2,5» o «2.5» al inicio de la línea
   const m = text.match(/^(\d+)\s+(\d+)\/(\d+)\b|^(\d+)\/(\d+)\b|^(\d+(?:[.,]\d+)?)\b/)
   if (!m) return text
   const n = m[1] ? Number(m[1]) + Number(m[2]) / Number(m[3]) : m[4] ? Number(m[4]) / Number(m[5]) : Number(m[6].replace(',', '.'))

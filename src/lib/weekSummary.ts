@@ -1,12 +1,9 @@
-/** Resumen de la semana que cierra (lunes a domingo): lo cobrado, lo gastado, hábitos y práctica.
- *  Se muestra el domingo y el lunes; nunca regaña, solo cuenta lo que pasó. */
 export type WeekSummary = { from: string; to: string; collected: number; spent: number; topSpend: { category: string; total: number } | null; habitChecks: number; practiceMin: number; practiceDays: number }
 
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
-/** Lunes y domingo de la semana a resumir: el domingo es la que termina hoy; el lunes, la que terminó ayer. */
 export function weekRange(now: Date): { from: string; to: string } | null {
-  const dow = now.getDay() // 0 domingo
+  const dow = now.getDay()
   if (dow !== 0 && dow !== 1) return null
   const end = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (dow === 1 ? 1 : 0))
   const start = new Date(end.getFullYear(), end.getMonth(), end.getDate() - 6)

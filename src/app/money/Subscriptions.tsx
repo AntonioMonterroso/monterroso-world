@@ -41,14 +41,12 @@ export default function Subscriptions() {
     setD(null); setErr('')
   }
 
-  // Marcar pagada: registra el gasto y pasa a la siguiente fecha
   const payWith = async (s: Sub, account: string | null) => {
     await txs.add({ kind: 'expense', amount: s.amount, currency: s.currency, category: s.category, area: s.area, tx_date: today, note: s.name, account_id: account })
     await db.update(s.id, { next_due: addPeriod(s.next_due, s.period), ...(account && !s.account_id ? { account_id: account } : {}) })
     const a = accounts.find((x) => x.id === account)
     setMsg(`Pagada${a ? ` con ${a.name}` : ''}. Próximo cobro: ${addPeriod(s.next_due, s.period)}.`); setTimeout(() => setMsg(''), 4500)
   }
-  // Con cuenta asignada paga directo; si no, pregunta con cuál (si ya tienes cuentas)
   const paid = (s: Sub) => { if (s.account_id || accounts.length === 0) void payWith(s, s.account_id ?? null); else setPaying(s) }
 
   const days = (iso: string) => dayNum(iso) - dayNum(today)

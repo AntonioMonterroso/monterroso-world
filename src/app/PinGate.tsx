@@ -36,7 +36,6 @@ function Keypad({ onDigit, onDelete, onBio }: { onDigit: (d: string) => void; on
   )
 }
 
-/** Crear PIN: elegir largo, escribirlo y confirmarlo. */
 export function PinSetup({ onDone }: { onDone: () => void }) {
   const [len, setLen] = useState<4 | 6>(4)
   const [first, setFirst] = useState('')
@@ -88,7 +87,6 @@ export function PinSetup({ onDone }: { onDone: () => void }) {
   )
 }
 
-/** Desbloquear con PIN. `onForgot` sale a verificar por correo y restablecer. */
 export function PinUnlock({ onUnlock, onForgot }: { onUnlock: () => void; onForgot: () => void }) {
   const len = pinLength()
   const [value, setValue] = useState('')
@@ -99,10 +97,8 @@ export function PinUnlock({ onUnlock, onForgot }: { onUnlock: () => void; onForg
   const [offer, setOffer] = useState(false)
   const [offerMsg, setOfferMsg] = useState('')
 
-  // Entra con la huella; si falla o se cancela, queda el teclado
   const tryBio = useCallback(async () => { if (await verifyBioLock()) onUnlock() }, [onUnlock])
   useEffect(() => { if (bio) void tryBio() }, [bio, tryBio])
-  // Tras el primer PIN correcto, ofrece activar la huella (una sola vez)
   const afterPin = useCallback(async () => {
     if (!bioLockEnrolled() && !bioLockDeclined() && await bioLockSupported()) setOffer(true)
     else onUnlock()

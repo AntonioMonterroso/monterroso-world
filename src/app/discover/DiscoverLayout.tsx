@@ -7,7 +7,6 @@ const SAVED = [
   { to: '/app/descubrir/inspiracion', label: 'Inspiración', match: ['inspiracion'] },
 ]
 
-/** Guardado (antes Descubrir): lo que aprendes, enlaces e inspiración. El portafolio ahora vive en Trabajo. */
 export default function DiscoverLayout() {
   const { pathname } = useLocation()
   const seg = pathname.replace(/^.*\/app\/descubrir\/?/, '').split('/')[0]

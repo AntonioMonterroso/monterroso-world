@@ -1,4 +1,3 @@
-/** Qué conviene hacer ahora. Reglas simples y explicables: cada sugerencia dice por qué aparece. */
 export type Tone = 'urgent' | 'now' | 'soon' | 'calm'
 export type Suggestion = { id: string; title: string; reason: string; to: string; tone: Tone; score: number }
 
@@ -13,15 +12,10 @@ export type SuggestInput = {
   habitsPending: { id: string; name: string }[]
   routine?: { id: string; name: string; started: boolean } | null
   inbox: number
-  /** Día suave: se muestran menos cosas y solo lo que de verdad pesa. */
   lowEnergy?: boolean
-  /** Lista de salida que corresponde a lo que viene (ensayo, iglesia…), con los minutos que faltan. */
   exitList?: { id: string; name: string; mins: number } | null
-  /** Promesas a otras personas que vencen hoy o ya vencieron. */
   promises?: { id: string; text: string; person?: string | null; overdue: boolean }[]
-  /** Cosas prestadas que ya toca pedir de vuelta. */
   chase?: { id: string; name: string; person?: string | null }[]
-  /** Vencimientos que ya entraron en su ventana de aviso. */
   renewals?: { id: string; name: string; days: number }[]
 }
 

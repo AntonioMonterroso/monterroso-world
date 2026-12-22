@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 
-/** Atiende los botones "Hecho" y "Posponer 10 min" de una notificación (llegan como ?act=…&e=…&d=…). */
 export default function NotificationActions() {
   const { search, pathname } = useLocation()
   const nav = useNavigate()

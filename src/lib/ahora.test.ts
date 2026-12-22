@@ -5,7 +5,7 @@ import type { SuggestInput } from './suggest'
 const base: SuggestInput = { nowMin: 10 * 60, current: null, next: null, priorities: { open: 3, total: 3 }, overdue: [], followUps: [], toSend: [], habitsPending: [], routine: null, inbox: 0, exitList: null, promises: [], chase: [], renewals: [] }
 
 describe('Ahora', () => {
-  beforeEach(() => { try { localStorage.clear() } catch { /* node sin localStorage */ } })
+  beforeEach(() => { try { localStorage.clear() } catch { } })
 
   it('nunca repite el mismo tipo', () => {
     const r = ahora({ ...base, overdue: [{ id: 'a', title: 'A', minsLate: 5 }, { id: 'b', title: 'B', minsLate: 9 }] }, {}, { soft: false, snoozed: {} })
@@ -20,7 +20,7 @@ describe('Ahora', () => {
     const r = ahora(base, { collect: [{ id: 'x', title: 'Barbería Imperio', late: false }], savings: [{ id: 's', amount: 'Q 500.00', goal: 'Moto' }], cookReady: 5 }, { soft: false, snoozed: {}, limit: 10 })
     expect(r.find((x) => x.kind === 'collect')?.act).toBe('Cobrado')
     expect(r.find((x) => x.kind === 'savings')?.title).toMatch(/Q 500/)
-    expect(r.find((x) => x.kind === 'cook')).toBeUndefined() // a las 10:00 no es hora de comer
+    expect(r.find((x) => x.kind === 'cook')).toBeUndefined()
     const noon = ahora({ ...base, nowMin: 12 * 60 }, { cookReady: 5 }, { soft: false, snoozed: {}, limit: 10 })
     expect(noon.find((x) => x.kind === 'cook')?.reason).toMatch(/5 recetas/)
   })

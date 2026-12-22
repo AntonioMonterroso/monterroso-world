@@ -7,11 +7,10 @@ import { useTable } from '../../lib/table'
 import { localISO } from '../../lib/time'
 
 type SetRow = { reps: string; weight: string; done: boolean }
-type Plan = Record<string, SetRow[][]> // personKey → ejercicio → series
+type Plan = Record<string, SetRow[][]>
 
 const mmss = (s: number) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`
 
-/** Sesión de entrenamiento: marca cada serie, descansa con cronómetro y guarda el registro (tuyo y, si hay, del compañero). */
 export default function Session() {
   const { id } = useParams()
   const [sp] = useSearchParams()
@@ -42,7 +41,6 @@ export default function Session() {
     return () => clearTimeout(t)
   }, [rest])
 
-  // Arma las series con los valores de la rutina, usando el último peso real de cada persona si existe
   useEffect(() => {
     if (!w || items.length === 0 || logs.loading) return
     const sig = `${w.id}|${items.map((i) => i.id).join(',')}|${people.map((p) => p.key).join(',')}`

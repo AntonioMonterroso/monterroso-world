@@ -13,7 +13,6 @@ export const toDraft = (l: LinkRow): Draft => ({ id: l.id, url: l.url, title: l.
 
 const withScheme = (u: string) => { const t = u.trim(); return /^https?:\/\//i.test(t) ? t : t ? `https://${t}` : '' }
 
-/** Hoja para crear o editar un link. La usan el directorio y el portafolio. */
 export function LinkSheet({ draft, setDraft, db }: { draft: Draft | null; setDraft: (d: Draft | null) => void; db: ReturnType<typeof useTable<LinkRow>> }) {
   const [err, setErr] = useState('')
   const [confirm, setConfirm] = useState(false)
@@ -63,7 +62,6 @@ export default function Links() {
   const [favs, setFavs] = useState(false)
   const [draft, setDraft] = useState<Draft | null>(null)
 
-  // Viene del buscador general o de un acceso rápido
   useEffect(() => {
     const s = sp.get('q')
     if (s) { setQ(s); setSp({}, { replace: true }) }
@@ -88,7 +86,7 @@ export default function Links() {
         <input className="field pl-10" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por nombre, dirección o categoría" aria-label="Buscar links" autoComplete="off" />
       </div>
       {db.rows.length > 0 && (
-        <div className="mt-3 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Categoría">
+        <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Categoría">
           <button aria-pressed={favs} onClick={() => setFavs((v) => !v)} className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full border px-4 text-sm" style={chip(favs, 'var(--personal)')}><Star size={14} aria-hidden /> Favoritos</button>
           <button aria-pressed={!cat} onClick={() => setCat('')} className="min-h-11 shrink-0 rounded-full border px-4 text-sm" style={chip(!cat)}>Todos</button>
           {cats.map((c) => <button key={c} aria-pressed={cat === c} onClick={() => setCat(cat === c ? '' : c)} className="min-h-11 shrink-0 rounded-full border px-4 text-sm" style={chip(cat === c)}>{c}</button>)}

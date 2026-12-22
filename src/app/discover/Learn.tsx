@@ -109,11 +109,11 @@ export default function Learn() {
       ) : (
         <>
           <input className="field mt-8" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar en tus videos" aria-label="Buscar videos" autoComplete="off" />
-          <div className="mt-3 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Estado">
+          <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Estado">
             {([{ id: 'all', label: 'Todos', color: 'var(--accent)' }, ...STATUS] as { id: VideoStatus | 'all'; label: string; color: string }[]).map((s) => <button key={s.id} aria-pressed={status === s.id} onClick={() => setStatus(s.id)} className="min-h-11 shrink-0 rounded-full border px-4 text-sm" style={chip(status === s.id, s.color === 'var(--ink-soft)' ? 'var(--accent)' : s.color)}>{s.label}</button>)}
           </div>
           {topics.length > 0 && (
-            <div className="mt-2 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Tema">
+            <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Tema">
               <button aria-pressed={!topicFilter} onClick={() => setTopicFilter('')} className="min-h-11 shrink-0 rounded-full border px-4 text-sm" style={chip(!topicFilter, 'var(--sky)')}>Todos los temas</button>
               {topics.map((t) => <button key={t} aria-pressed={topicFilter === t} onClick={() => setTopicFilter(topicFilter === t ? '' : t)} className="min-h-11 shrink-0 rounded-full border px-4 text-sm" style={chip(topicFilter === t, 'var(--sky)')}>{t}</button>)}
             </div>

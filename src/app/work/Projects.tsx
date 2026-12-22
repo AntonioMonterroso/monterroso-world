@@ -44,7 +44,6 @@ export default function Projects() {
   const [showCarry, setShowCarry] = useState(false)
   const [sp, setSp] = useSearchParams()
 
-  // Viene del buscador: abre ese trabajo en su mes
   useEffect(() => {
     const id = sp.get('abrir')
     if (!id || db.loading) return
@@ -53,7 +52,6 @@ export default function Projects() {
     setSp({}, { replace: true })
   }, [sp, db.loading, db.projects, setSp])
 
-  // Un cliente con mensualidad aparece en todos los meses en que sigue activo
   const inMonth = useMemo(() => db.projects.filter((p) => p.month === month || (activeIn(p, month) && p.status !== 'closed')), [db.projects, month])
   const carry = useMemo(() => (month === currentMonth() ? db.projects.filter((p) => p.month < month && p.status !== 'closed' && !activeIn(p, month)) : []), [db.projects, month])
   const shown = inMonth.filter((p) => filter === 'all' || p.status === filter)

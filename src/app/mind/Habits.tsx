@@ -9,6 +9,7 @@ import { dayNum, isoFromNum } from '../../lib/recur'
 import { useTable } from '../../lib/table'
 import { DAYS, localISO } from '../../lib/time'
 import { ErrorBar, chip } from '../money/shared'
+import Select from '../../components/Select'
 
 type Draft = { id?: string; name: string; target: number; moment: Moment; perDay: number; monthGoal: string }
 
@@ -21,7 +22,6 @@ export default function Habits() {
   const [err, setErr] = useState('')
   const [confirm, setConfirm] = useState(false)
   const ex = useHabitExtras(today)
-  // Con contador: cada toque suma uno; al llegar a la meta del día queda hecho (y si bajas, se desmarca)
   const bump = async (h: Habit, delta: number) => {
     const r = step(ex.all[h.id], today, delta)
     ex.setCount(h.id, today, r.count)
@@ -109,10 +109,10 @@ export default function Habits() {
               <div className="flex gap-2">{[1, 2, 3, 4, 5, 6, 7].map((n) => <button key={n} type="button" aria-pressed={d.target === n} onClick={() => setD({ ...d, target: n })} className="grid size-11 place-items-center rounded-full border text-sm font-semibold" style={chip(d.target === n)}>{n}</button>)}</div>
             </fieldset>
             <label className="grid gap-2 text-sm">Contador por día (opcional)
-              <select className="field" value={d.perDay} onChange={(e) => setD({ ...d, perDay: Number(e.target.value) })}>
+              <Select className="field" value={d.perDay} onChange={(e) => setD({ ...d, perDay: Number(e.target.value) })}>
                 <option value={1}>Sin contador: hecho o no hecho</option>
                 {[2, 3, 4, 5, 6, 8, 10, 12, 15, 20].map((n) => <option key={n} value={n}>{n} veces al día (vasos, páginas, series…)</option>)}
-              </select>
+              </Select>
             </label>
             <label className="grid gap-2 text-sm">Meta del mes en días (opcional)<input className="field" inputMode="numeric" value={d.monthGoal} onChange={(e) => setD({ ...d, monthGoal: e.target.value.replace(/\D/g, '').slice(0, 2) })} placeholder="Por ejemplo, 20" /></label>
             <fieldset>

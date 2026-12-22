@@ -15,9 +15,6 @@ export type GoalMove = { account_id: string | null; amount: number }
 type TxLite = Pick<Tx, 'kind' | 'amount'> & { account_id?: string | null }
 export type Links = { loans?: LoanLite[]; payments?: PayLite[]; goalMoves?: GoalMove[]; work?: { account_id: string; amount: number }[] }
 
-/** Saldo actual: inicial + ingresos − gastos ± transferencias (y comisiones)
- *  − lo que prestaste + lo que te prestaron, ± los pagos de esos préstamos, − lo apartado para metas.
- *  Una tarjeta suma gastos como deuda (saldo negativo). */
 export function balanceOf(a: Pick<Account, 'id' | 'opening_balance'>, txs: TxLite[], transfers: Transfer[], links: Links = {}): number {
   let b = Number(a.opening_balance)
   for (const t of txs) if (t.account_id === a.id) b += t.kind === 'income' ? Number(t.amount) : -Number(t.amount)
@@ -31,7 +28,6 @@ export function balanceOf(a: Pick<Account, 'id' | 'opening_balance'>, txs: TxLit
 }
 
 export type Totals = { cash: number; banks: number; wallets: number; cards: number; available: number }
-/** Dinero disponible: efectivo + bancos + billeteras. Las tarjetas se muestran aparte como deuda. */
 export function totals(accounts: Account[], balances: Record<string, number>): Totals {
   const t: Totals = { cash: 0, banks: 0, wallets: 0, cards: 0, available: 0 }
   for (const a of accounts) {
@@ -43,17 +39,14 @@ export function totals(accounts: Account[], balances: Record<string, number>): T
   return { cash: r2(t.cash), banks: r2(t.banks), wallets: r2(t.wallets), cards: r2(t.cards), available: r2(t.available) }
 }
 
-/** Crédito disponible de una tarjeta: límite − deuda. */
 export const creditLeft = (a: Pick<Account, 'credit_limit'>, balance: number): number | null => (a.credit_limit == null ? null : r2(a.credit_limit + Math.min(0, balance)))
 
 export type Reconcile = { diff: number; kind: 'income' | 'expense' | null }
-/** Conciliar: el saldo real del banco contra el que lleva la app. La diferencia se registra como un ajuste. */
 export function reconcile(current: number, real: number): Reconcile {
   const diff = r2(real - current)
   return { diff: Math.abs(diff), kind: diff === 0 ? null : diff > 0 ? 'income' : 'expense' }
 }
 
-/** Los últimos 4 dígitos sí se ven en la lista; el número completo vive cifrado en la Bóveda. */
 export const last4Of = (a: Pick<Account, 'last4'>): string | null => a.last4 || null
 
 export const ACCOUNT_SEEDS: { name: string; kind: AccountKind }[] = [{ name: 'Efectivo', kind: 'cash' }]

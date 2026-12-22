@@ -7,7 +7,6 @@ import { DAYS, fmtMin, toMin } from '../../lib/time'
 type Props = {
   block: Block | null
   day: number
-  /** Fecha que se está viendo en el horario (AAAA-MM-DD): sugerida para un bloque de un solo día. */
   date: string
   onClose: () => void
   onSave: (id: string | null, v: NewBlock) => void
@@ -39,7 +38,7 @@ export default function BlockEditor({ block, day, date, onClose, onSave, onDelet
   }, [block])
 
   useEffect(() => {
-    const h = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    const h = (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.defaultPrevented) onClose() }
     window.addEventListener('keydown', h)
     return () => window.removeEventListener('keydown', h)
   }, [onClose])
@@ -63,7 +62,7 @@ export default function BlockEditor({ block, day, date, onClose, onSave, onDelet
   return (
     <>
       {block && (
-        <motion.div className="fixed inset-0 z-40 grid items-end justify-items-center md:items-center" style={{ background: 'rgba(5,10,24,.6)' }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }} onMouseDown={onClose}>
+        <motion.div className="fixed inset-0 z-40 grid items-end justify-items-center md:items-center" style={{ background: 'rgba(5,10,24,.6)' }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }} onDoubleClick={(e) => { if (e.target === e.currentTarget) onClose() }}>
           <motion.form
             role="dialog" aria-modal="true" aria-label="Editar bloque"
             onSubmit={submit} onMouseDown={(e) => e.stopPropagation()}

@@ -21,7 +21,6 @@ type D = { goal: Goal; amount: string; acct: string }
 type R = { pct: number; goalId: string; auto: boolean }
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
 
-/** Ahorro: tus metas, de dónde viene y a dónde va cada quetzal. Sacarlo es posible, pero pide un motivo y tu confirmación. */
 export default function Goals() {
   const db = useTable<Goal>('savings_goals', { col: 'created_at', asc: true })
   const moves = useTable<Move>('fin_goal_moves', { col: 'tx_date', asc: false })
@@ -35,13 +34,11 @@ export default function Goals() {
   const [note, setNote] = useState('')
   const [err, setErr] = useState('')
   const [confirm, setConfirm] = useState<string | null>(null)
-  // nueva meta / editar
   const [open, setOpen] = useState(false)
   const [title, setTitle] = useState('')
   const [target, setTarget] = useState('')
   const [due, setDue] = useState('')
   const [edit, setEdit] = useState<{ id: string; title: string; target: string; due: string } | null>(null)
-  // retiro con confirmación y retiro planeado
   const [w, setW] = useState<W | null>(null)
   const [wErr, setWErr] = useState('')
   const work = useProjects()
@@ -64,7 +61,6 @@ export default function Goals() {
   const avgExpense = useMemo(() => { const s = lastMonths(txs.rows, currentMonth(), 3, 'GTQ').filter((x) => x.expense > 0); return s.length ? s.reduce((a, x) => a + x.expense, 0) / s.length : 0 }, [txs.rows])
   const emergency = emergencyTarget(avgExpense)
 
-  // Viene de Hoy: editar una meta o confirmar un retiro planeado
   useEffect(() => {
     if (db.loading || plans.loading) return
     const id = sp.get('editar'), plan = sp.get('plan')
@@ -252,7 +248,6 @@ export default function Goals() {
         )
       )}
 
-      {/* Apartar dinero */}
       <Sheet open={Boolean(d)} title="Apartar dinero" onClose={() => setD(null)}>
         {d && (
           <div className="grid gap-4">
@@ -266,7 +261,6 @@ export default function Goals() {
         )}
       </Sheet>
 
-      {/* Sacar: ahora o para una fecha, siempre con motivo y confirmación */}
       <Sheet open={Boolean(w)} title="Sacar de tu ahorro" onClose={() => setW(null)}>
         {w && impact && (
           <div className="grid gap-4">
@@ -307,7 +301,6 @@ export default function Goals() {
         )}
       </Sheet>
 
-      {/* Regla: apartar un porcentaje de cada cobro */}
       <Sheet open={Boolean(rs)} title="Ahorro desde tus trabajos" onClose={() => setRs(null)}>
         {rs && (
           <div className="grid gap-4">
@@ -365,7 +358,6 @@ export default function Goals() {
         </form>
       </Sheet>
 
-      {/* Ahorro y reparto en un solo plan: primero tus metas, después cómo repartes lo que entra */}
       <section id="reparto" className="mt-10 border-t pt-8" style={{ borderColor: 'var(--borde)' }}><Calculator embedded /></section>
     </div>
   )

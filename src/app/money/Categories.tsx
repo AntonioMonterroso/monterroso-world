@@ -8,8 +8,8 @@ import { useTable } from '../../lib/table'
 import { AREA_COLORS, useTaxonomy, type FinArea, type FinCategory } from '../../lib/taxonomy'
 import { ErrorBar } from './shared'
 import { similarPairs } from '../../lib/catSimilar'
+import Select from '../../components/Select'
 
-/** Junta una categoría con otra: sus movimientos, pagos fijos y límites pasan a la otra y la primera desaparece. */
 export async function mergeCategory(tax: ReturnType<typeof useTaxonomy>, from: FinCategory, into: FinCategory) {
   await supabase.from('fin_transactions').update({ category: into.name }).eq('category', from.name).eq('kind', from.kind)
   if (from.kind === 'expense') {
@@ -25,7 +25,6 @@ type Target = { type: 'area'; area?: FinArea } | { type: 'cat'; kind: Kind; cat?
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
-/** Áreas y categorías de dinero: crea las que necesites, cámbiales el nombre, el color y el orden. */
 export default function Categories() {
   const tax = useTaxonomy()
   const txs = useTable<Tx>('fin_transactions', { col: 'tx_date', asc: false })
@@ -145,7 +144,7 @@ function AreaForm({ area, tax, uses, onDone }: { area?: FinArea; tax: ReturnType
       </fieldset>
       {area && uses > 0 && confirm && (
         <label className="grid gap-2 text-sm">Pasar sus {uses} {uses === 1 ? 'movimiento' : 'movimientos'} a
-          <select className="field" value={moveTo} onChange={(e) => setMoveTo(e.target.value)}><option value="">Elige un área…</option>{others.map((a) => <option key={a.id} value={a.key}>{a.name}</option>)}</select>
+          <Select className="field" value={moveTo} onChange={(e) => setMoveTo(e.target.value)}><option value="">Elige un área…</option>{others.map((a) => <option key={a.id} value={a.key}>{a.name}</option>)}</Select>
         </label>
       )}
       {err && <p role="alert" className="text-sm" style={{ color: 'var(--aviso-texto)' }}>{err}</p>}
@@ -181,7 +180,7 @@ function CatForm({ kind, cat, tax, uses, onDone }: { kind: Kind; cat?: FinCatego
         <details className="text-sm">
           <summary className="min-h-11 cursor-pointer py-2 font-semibold">Juntar con otra categoría</summary>
           <div className="mt-2 grid gap-2">
-            <select className="field" value={into} onChange={(e) => { setInto(e.target.value); setMergeOk(false) }} aria-label="Juntar con"><option value="">Elige con cuál…</option>{others.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
+            <Select className="field" value={into} onChange={(e) => { setInto(e.target.value); setMergeOk(false) }} aria-label="Juntar con"><option value="">Elige con cuál…</option>{others.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select>
             {into && <button type="button" className={`btn ${mergeOk ? 'btn-primary' : 'btn-sec'} w-fit`} onClick={async () => { const t = others.find((c) => c.id === into); if (!t) return; if (!mergeOk) { setMergeOk(true); return } await mergeCategory(tax, cat, t); onDone() }}><Combine size={16} aria-hidden /> {mergeOk ? `Sí, pasar ${uses} a «${others.find((c) => c.id === into)?.name}»` : 'Juntar'}</button>}
           </div>
         </details>

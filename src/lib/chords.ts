@@ -9,7 +9,6 @@ const noteAt = (i: number, flats: boolean) => (flats ? FLAT : SHARP)[((i % 12) +
 
 const CHORD_RE = /^([A-G][#b]?)([^/]*)(?:\/([A-G][#b]?))?$/
 
-/** Transpone un acorde (Am7, F#m/C#, Bbmaj7…) por `semis` semitonos. Si no es un acorde, lo devuelve igual. */
 export function transposeChord(chord: string, semis: number, flats: boolean): string {
   const m = CHORD_RE.exec(chord.trim())
   if (!m || IDX[m[1]] === undefined) return chord
@@ -24,7 +23,6 @@ export const transposeKey = (key: string, semis: number, flats?: boolean) => {
   return `${noteAt(IDX[m[1]] + semis, flats ?? prefersFlats(key))}${m[2]}`
 }
 
-/** Semitonos entre dos tonos (el más corto hacia arriba: 0–11). */
 export const semitonesBetween = (from: string, to: string) => {
   const a = IDX[from.replace(/m$/, '')], b = IDX[to.replace(/m$/, '')]
   return a === undefined || b === undefined ? 0 : (((b - a) % 12) + 12) % 12
@@ -32,7 +30,6 @@ export const semitonesBetween = (from: string, to: string) => {
 
 export const KEYS = ['C', 'C#', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B']
 
-/** Acordes diatónicos del tono (mayor o menor natural). */
 export function diatonic(key: string): string[] {
   const minor = key.endsWith('m')
   const root = IDX[key.replace(/m$/, '')]
@@ -50,7 +47,6 @@ export type SheetLine =
   | { type: 'blank' }
   | { type: 'line'; segments: Segment[] }
 
-/** Formato: `# Sección`, `// nota`, y acordes entre corchetes dentro de la letra: `[Am]Hola [F]mundo`. */
 export function parseSheet(content: string): SheetLine[] {
   return content.split('\n').map((raw): SheetLine => {
     const line = raw.replace(/\s+$/, '')
@@ -65,7 +61,7 @@ export function parseSheet(content: string): SheetLine[] {
     while ((m = re.exec(line))) {
       const before = line.slice(last, m.index)
       if (before || pending) segments.push({ chord: pending, text: before })
-      else if (last === 0 && m.index === 0) { /* empieza con acorde */ }
+      else if (last === 0 && m.index === 0) { }
       pending = m[1]
       last = m.index + m[0].length
     }
@@ -74,7 +70,6 @@ export function parseSheet(content: string): SheetLine[] {
   })
 }
 
-/** Aplica la transposición a todos los acordes del texto. */
 export function transposeContent(content: string, semis: number, flats: boolean): string {
   if (!semis) return content
   return content.replace(/\[([^\]]+)\]/g, (_, c: string) => `[${transposeChord(c, semis, flats)}]`)

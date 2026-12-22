@@ -50,7 +50,6 @@ export default function Loans() {
     setPayAmt('')
   }
 
-  // Crea un recordatorio con alertas (usa los avisos push) para cobrar o pagar en la fecha límite
   const remind = async (l: Loan) => {
     if (!l.due_date) return setErr('Primero ponle una fecha límite.')
     const lent = l.direction === 'lent'

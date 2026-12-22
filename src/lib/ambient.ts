@@ -1,4 +1,3 @@
-// Sonido ambiente generado en el dispositivo (sin archivos): ruido marrón y lluvia.
 export type AmbientKind = 'off' | 'brown' | 'rain'
 
 let ctx: AudioContext | null = null
@@ -18,7 +17,7 @@ function noiseBuffer(c: AudioContext, brown: boolean) {
 }
 
 export function stopAmbient() {
-  nodes.forEach((n) => { try { (n as AudioScheduledSourceNode).stop?.() } catch { /* ya detenido */ } n.disconnect() })
+  nodes.forEach((n) => { try { (n as AudioScheduledSourceNode).stop?.() } catch { } n.disconnect() })
   nodes = []
   gain = null
   ctx?.close().catch(() => {})
@@ -51,7 +50,6 @@ export function setAmbientVolume(v: number, kind: AmbientKind) {
   if (gain) gain.gain.value = v * (kind === 'brown' ? 0.6 : 0.35)
 }
 
-/** Campanita suave al terminar. */
 export function chime() {
   try {
     const c = new AudioContext()
@@ -66,10 +64,9 @@ export function chime() {
       o.start(t); o.stop(t + 1)
     })
     setTimeout(() => c.close().catch(() => {}), 1800)
-  } catch { /* sin audio */ }
+  } catch { }
 }
 
-/** Campana suave para rutinas: dos notas bajas y cortas, a poco volumen. */
 export function softChime() {
   try {
     const c = new AudioContext()
@@ -84,5 +81,5 @@ export function softChime() {
       o.start(t); o.stop(t + 1.5)
     })
     setTimeout(() => void c.close(), 2200)
-  } catch { /* sin audio */ }
+  } catch { }
 }

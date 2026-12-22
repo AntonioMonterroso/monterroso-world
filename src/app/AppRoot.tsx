@@ -21,7 +21,6 @@ import Shell from './Shell'
 import KitchenLayout from './kitchen/KitchenLayout'
 import Today from './Today'
 
-// Cada pantalla se descarga solo cuando la abres: la app abre más rápido, sobre todo en el teléfono.
 const Agenda = lazy(() => import('./plan/Agenda'))
 const Calendar = lazy(() => import('./plan/Calendar'))
 const Deliveries = lazy(() => import('./send/Deliveries'))
@@ -94,7 +93,6 @@ const IDLE_LOCK_MS = 10 * 60_000
 function Gate() {
   const auth = useAuth()
   const { loading, signOut } = auth
-  // Solo desarrollo: permite ver el shell sin código por correo (se elimina en producción)
   const session = auth.session ?? (import.meta.env.DEV && localStorage.getItem('mw_dev') ? ({ user: { email: 'dev@local' } } as unknown as NonNullable<typeof auth.session>) : null)
   const [pin, setPinState] = useState(hasPin())
   const [locked, setLocked] = useState(hasPin())
@@ -103,7 +101,6 @@ function Gate() {
 
   const lock = useCallback(() => { if (hasPin()) setLocked(true) }, [])
 
-  // Bloqueo al volver tras un rato fuera y por inactividad
   useEffect(() => {
     if (!session) return
     let idle = setTimeout(lock, IDLE_LOCK_MS)
@@ -237,14 +234,12 @@ function Gate() {
   )
 }
 
-/** Agenda abre en Día en el celular y en Semana en la computadora. */
 function AgendaHome() {
   const { search } = useLocation()
   const wide = typeof window !== 'undefined' && window.matchMedia('(min-width: 768px)').matches
   return <Navigate to={`/app/planear/${wide ? 'semana' : 'dia'}${search}`} replace />
 }
 
-/** Lugares y Por comprar ahora son secciones propias; los enlaces viejos siguen funcionando. */
 function Moved({ to }: { to: string }) {
   const { search } = useLocation()
   return <Navigate to={`${to}${search}`} replace />

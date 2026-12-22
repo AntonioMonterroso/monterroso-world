@@ -40,7 +40,6 @@ export const isHttps = (u: string) => { try { return new URL(u).protocol === 'ht
 
 const EMBED_HOSTS = new Set(['www.canva.com', 'canva.com', 'www.youtube-nocookie.com'])
 
-/** Convierte un enlace de Canva o YouTube en uno incrustable. Devuelve null si el sitio no está permitido. */
 export function normalizeEmbed(input: string): string | null {
   let u: URL
   try { u = new URL(input.trim()) } catch { return null }
@@ -68,7 +67,6 @@ export function normalizeEmbed(input: string): string | null {
 
 export const isAllowedEmbed = (u: string) => { try { const x = new URL(u); return x.protocol === 'https:' && EMBED_HOSTS.has(x.hostname) } catch { return false } }
 
-// ───────── Pantalla en vivo ─────────
 export type LiveSlide = { kind: SlideKind; title?: string; body?: string; reference?: string; url?: string }
 export type LivePayload = { slide: LiveSlide | null; index: number; total: number; brand: { name: string; logo: string | null } }
 
@@ -76,7 +74,6 @@ export const liveChannel = (token: string) => `live:${token}`
 
 const cut = (v: unknown, n: number) => (typeof v === 'string' ? v.slice(0, n) : undefined)
 
-/** La pantalla pública solo confía en lo que pasa por aquí: textos recortados y enlaces https permitidos. */
 export function sanitizePayload(raw: unknown): LivePayload | null {
   if (!raw || typeof raw !== 'object') return null
   const r = raw as Record<string, unknown>
@@ -94,7 +91,6 @@ export function sanitizePayload(raw: unknown): LivePayload | null {
   return { slide: { kind, title: cut(s.title, 200), body: cut(s.body, 4000), reference: cut(s.reference, 120), url: kind === 'image' || kind === 'embed' ? url?.slice(0, 1000) : undefined }, ...base }
 }
 
-/** Comandos de voz muy simples para pasar diapositivas. */
 export function parseCommand(transcript: string): 'next' | 'prev' | null {
   const words = transcript.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').split(/\s+/).filter(Boolean).slice(-4)
   for (let i = words.length - 1; i >= 0; i--) {

@@ -10,7 +10,6 @@ export const Empty = ({ title, text, action, onAction }: { title: string; text: 
   </div>
 )
 
-/** Todo va en quetzales: el selector ya no se muestra. */
 export const CurrencySelect = (_: { value: string; onChange: (v: string) => void }) => null
 
 export const defaultCurrency = () => 'GTQ'

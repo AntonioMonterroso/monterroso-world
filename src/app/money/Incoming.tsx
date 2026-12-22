@@ -13,7 +13,6 @@ import { Empty, ErrorBar } from './shared'
 const STATE = { paid: { tone: 'var(--pos)', text: 'Pagó' }, pending: { tone: 'var(--accent)', text: 'Por cobrar' }, late: { tone: 'var(--aviso)', text: 'Atrasado' } } as const
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
 
-/** Lo que entra cada mes: tus clientes con mensualidad, quién ya pagó, quién falta y cuánto vendrá. */
 export default function Incoming() {
   const work = useProjects()
   const [month, setMonth] = useState(currentMonth())

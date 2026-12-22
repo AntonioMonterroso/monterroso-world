@@ -15,7 +15,6 @@ export const SEEDS: { name: string; kind: ExitKind; items: string[] }[] = [
 ]
 export const seedItems = (texts: string[]): ExitItem[] => texts.map((t, i) => ({ id: `s${i}-${Math.random().toString(36).slice(2, 6)}`, ...it(t) }))
 
-/** Qué lista conviene según el tipo de bloque o evento que viene. */
 export function exitKindFor(kind?: string | null): ExitKind | null {
   switch (kind) {
     case 'rehearsal': return 'rehearsal'
@@ -27,7 +26,6 @@ export function exitKindFor(kind?: string | null): ExitKind | null {
   }
 }
 
-/** Las que más olvidas, primero, para que no se te pasen. */
 export const oftenForgotten = (l: ExitList) => l.items.filter((i) => i.forgot >= 2).map((i) => i.text)
 
 export const newItem = (text: string): ExitItem => ({ id: `i-${Math.random().toString(36).slice(2, 9)}`, text: text.trim(), forgot: 0 })

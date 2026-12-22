@@ -1,17 +1,14 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import Sheet from './Sheet'
 
-/** Crear algo nuevo con confirmación: pide el nombre y solo guarda cuando tocas «Crear». Si cierras, no se crea nada. */
 export default function NewItem({ open, title, label, placeholder, initial = '', confirm = 'Crear', hint, extra, extraValid = true, onCreate, onClose }: {
   open: boolean
   title: string
   label: string
   placeholder?: string
-  /** Nombre ya escrito al abrir (por ejemplo, «Pierna (copia)»). */
   initial?: string
   confirm?: string
   hint?: string
-  /** Campos adicionales (por ejemplo, el cliente). */
   extra?: ReactNode
   extraValid?: boolean
   onCreate: (name: string) => Promise<void> | void

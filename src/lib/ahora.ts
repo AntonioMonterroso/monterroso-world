@@ -1,18 +1,12 @@
 import { suggest, type Suggestion, type SuggestInput } from './suggest'
 
-/** La tarjeta «Ahora» de Hoy: las reglas de suggest.ts más cobro por hacer, retiro de ahorro y «¿qué cocino?»,
- *  con tipo (nunca dos del mismo), acción principal y posponer 3 horas sin castigo. */
 export type Inline = 'event-done' | 'promise-done' | 'pick' | 'anotar' | 'cobrado'
 export type Item = Suggestion & { kind: string; act: string; inline?: Inline; ref?: string }
 
 export type Extra = {
-  /** Clientes con mensualidad que ya tocan cobrar o van atrasados. */
   collect?: { id: string; title: string; late: boolean }[]
-  /** Retiros de ahorro planeados que ya llegaron a su fecha. */
   savings?: { id: string; amount: string; goal: string }[]
-  /** Cuántas recetas se pueden hacer ya con lo que hay en casa. */
   cookReady?: number
-  /** Propuestas enviadas hace 3 días o más sin respuesta. */
   quotes?: { id: string; client: string; days: number }[]
 }
 
@@ -20,13 +14,12 @@ export const SNOOZE_MS = 3 * 60 * 60 * 1000
 const KEY = 'mw_snooze'
 
 export type Snoozed = Record<string, number>
-let mem: Snoozed = {} // respaldo si el navegador no deja guardar
+let mem: Snoozed = {}
 const load = (): Snoozed => { try { const raw = localStorage.getItem(KEY); return raw ? (JSON.parse(raw) as Snoozed) : mem } catch { return mem } }
-const store = (v: Snoozed) => { mem = v; try { localStorage.setItem(KEY, JSON.stringify(v)) } catch { /* sin almacenamiento */ } }
+const store = (v: Snoozed) => { mem = v; try { localStorage.setItem(KEY, JSON.stringify(v)) } catch { } }
 export function readSnoozed(now = Date.now()): Snoozed {
   return Object.fromEntries(Object.entries(load()).filter(([, t]) => typeof t === 'number' && t > now))
 }
-/** Mañana a las 6 de la mañana (hora local). */
 export function tomorrowMorning(now = Date.now()): number { const d = new Date(now); d.setDate(d.getDate() + 1); d.setHours(6, 0, 0, 0); return d.getTime() }
 export function snooze(id: string, now = Date.now(), until?: number): Snoozed {
   const next = { ...readSnoozed(now), [id]: until ?? now + SNOOZE_MS }
@@ -35,7 +28,6 @@ export function snooze(id: string, now = Date.now(), until?: number): Snoozed {
   return next
 }
 
-// Cuántas veces pospones lo mismo: si pasa seguido, Hoy sugiere cambiarle la hora (sin regañar)
 const CKEY = 'mw_snooze_count'
 const WINDOW_MS = 14 * 24 * 60 * 60 * 1000
 let cmem: Record<string, number[]> = {}
@@ -46,14 +38,12 @@ function countSnooze(id: string, now: number): void {
   for (const [k, v] of Object.entries(all)) { const keep = v.filter((t) => now - t < WINDOW_MS); if (keep.length) next[k] = keep }
   next[id] = [...(next[id] ?? []), now]
   cmem = next
-  try { localStorage.setItem(CKEY, JSON.stringify(next)) } catch { /* sin almacenamiento */ }
+  try { localStorage.setItem(CKEY, JSON.stringify(next)) } catch { }
 }
-/** Veces que se pospuso esta sugerencia en las últimas dos semanas. */
 export function snoozeCount(id: string, now = Date.now()): number {
   return (cload()[id] ?? []).filter((t) => now - t < WINDOW_MS).length
 }
 
-/** Tipo de regla y texto del botón principal según el id que genera suggest(). */
 export function describeRule(s: Suggestion): Pick<Item, 'kind' | 'act' | 'inline' | 'ref'> {
   const id = s.id
   if (id === 'next-block') return { kind: 'block-start', act: 'Listo' }
@@ -76,7 +66,6 @@ export function describeRule(s: Suggestion): Pick<Item, 'kind' | 'act' | 'inline
 const SOFT_KINDS = new Set(['block-start', 'block-end', 'exit', 'collect', 'promise'])
 const inWindow = (m: number, a: number, b: number) => m >= a && m <= b
 
-/** Hasta 3 sugerencias, sin repetir tipo, sin las pospuestas. Con día suave: solo 1 y solo lo que de verdad pesa. */
 export function ahora(input: SuggestInput, extra: Extra, o: { soft: boolean; snoozed: Snoozed; limit?: number }): Item[] {
   const items: Item[] = suggest({ ...input, lowEnergy: false }, 20)
     .filter((s) => s.id !== 'free' && s.id !== 'soft-day')

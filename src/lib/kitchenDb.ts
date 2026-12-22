@@ -6,7 +6,6 @@ export const FOOD_CATEGORY = 'Súper y comida'
 
 let seeding: Promise<boolean> | null = null
 
-/** La primera vez que se abre Cocina (despensa y recetas vacías) carga la despensa y el recetario inicial. Devuelve true si cargó algo. */
 export function ensureKitchenSeed(): Promise<boolean> {
   seeding ??= (async () => {
     const [p, r] = await Promise.all([
@@ -21,7 +20,6 @@ export function ensureKitchenSeed(): Promise<boolean> {
   return seeding
 }
 
-/** Manda a Por comprar lo que falta, sin repetir lo que ya está pendiente. Devuelve cuántos agregó. */
 export async function sendToShopping(names: string[]): Promise<number | null> {
   const { data, error } = await supabase.from('shopping_items').select('name').eq('status', 'pending')
   if (error) return null
@@ -31,7 +29,6 @@ export async function sendToShopping(names: string[]): Promise<number | null> {
   return ins.error ? null : add.length
 }
 
-/** Al comprar algo del súper, vuelve a aparecer «en casa» en la despensa. */
 export async function restockPantry(name: string) {
   const { data } = await supabase.from('pantry_items').select('id,name').eq('have', false)
   const hit = (data ?? []).find((p) => norm(p.name) === norm(name))

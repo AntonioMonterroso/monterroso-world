@@ -5,7 +5,6 @@ import type { Quote } from '../../lib/quotes'
 import { useTable } from '../../lib/table'
 import QuoteDocument from './QuoteDocument'
 
-/** La propuesta a pantalla completa, lista para imprimir o guardar como PDF (para ti, con sesión). */
 export default function QuoteSheet() {
   const { id = '' } = useParams()
   const db = useTable<Quote>('quotes', { col: 'created_at', asc: false })

@@ -14,12 +14,11 @@ import { profile } from '../../lib/profile'
 import { localISO } from '../../lib/time'
 import { Empty, ErrorBar, toNum } from '../money/shared'
 import QuoteDocument from './QuoteDocument'
+import Select from '../../components/Select'
 
 const base = import.meta.env.BASE_URL
 const link = (t: string) => `${location.origin}${base}cotizacion/${t}`
-/** La página del cliente vive en tu página del estudio: propuesta y seguimiento en un solo lugar. */
 const clientLink = (t: string) => `${profile.site}cliente?t=${t}`
-// Mensaje para avisarle al cliente cómo va su proyecto (abre WhatsApp con el texto listo; tu número no aparece en ningún lado)
 const progressMsg = (o: { client: string; title: string; pct: number; next?: string; link?: string }) => `Hola ${o.client}, ¿cómo estás? Te cuento cómo va «${o.title}»: vamos en ${o.pct}%${o.next ? `; lo que sigue es ${o.next.toLowerCase()}` : ''}.${o.link ? ` Puedes ver el avance aquí: ${o.link}` : ''}`
 const STATUS_TONE: Record<Status, string> = { draft: 'var(--ink-faint)', sent: 'var(--sky)', accepted: 'var(--pos)', rejected: 'var(--aviso)' }
 const TEMPLATES: { id: Template; hint: string }[] = [
@@ -31,7 +30,6 @@ const TEMPLATES: { id: Template; hint: string }[] = [
 type Tab = 'datos' | 'precios' | 'contenido' | 'seguimiento' | 'vista'
 const inputNum = (v: string) => v.replace(',', '.')
 
-/** Propuestas por cliente: se arman con tus precios, se ven como documento formal y se comparten con un enlace o en PDF. */
 export default function Quotes() {
   const phones = useClientPhones()
   const db = useTable<Quote>('quotes', { col: 'created_at', asc: false })
@@ -44,6 +42,7 @@ export default function Quotes() {
   const [msg, setMsg] = useState('')
   const [dirty, setDirty] = useState(false)
   const [upText, setUpText] = useState('')
+  const [borrar, setBorrar] = useState('')
   const today = localISO()
 
   const addUpdate = () => { const txt = upText.trim(); if (!txt) return; setProg({ updates: [...(d?.progress?.updates ?? []), { id: uid(), date: today, text: txt }] }); setUpText('') }
@@ -81,7 +80,6 @@ export default function Quotes() {
   const printDoc = async () => { if (!d) return; if (dirty) await save(); window.open(`${base}app/trabajo/propuestas/${d.id}/documento`, '_blank') }
   const copyText = async (text: string, ok: string) => { try { await navigator.clipboard.writeText(text); flash(ok) } catch { flash(text) } }
 
-  // Aceptada → crea el trabajo con instalación y mensualidad, listo para cobrar y apartar ahorro
   const makeWork = async () => {
     if (!d) return
     await save()
@@ -130,7 +128,6 @@ export default function Quotes() {
         ))
       )}
 
-      {/* Elegir tipo */}
       <Sheet open={pick} title="¿Qué vas a cotizar?" onClose={() => setPick(false)}>
         <div className="grid gap-3">
           <p className="text-sm font-semibold">Para un rubro</p>
@@ -145,7 +142,6 @@ export default function Quotes() {
         </div>
       </Sheet>
 
-      {/* Editor */}
       <Sheet open={Boolean(d)} title={d ? d.number : ''} onClose={() => void close()}>
         {d && totals && (
           <div className="grid gap-4">
@@ -181,7 +177,7 @@ export default function Quotes() {
                     <div className="grid grid-cols-3 gap-2">
                       <input className="field" inputMode="numeric" aria-label="Cantidad" value={String(l.qty)} onChange={(e) => setLine(l.id, { qty: Number(e.target.value.replace(/\D/g, '')) || 0 })} />
                       <input className="field" inputMode="decimal" aria-label="Precio" value={String(l.unit || '')} onChange={(e) => setLine(l.id, { unit: toNum(inputNum(e.target.value)) || 0 })} placeholder="0.00" />
-                      <select className="field" aria-label="Cada cuánto" value={l.period} onChange={(e) => setLine(l.id, { period: e.target.value as Period })}>{(Object.keys(PERIOD_LABEL) as Period[]).map((k) => <option key={k} value={k}>{PERIOD_LABEL[k]}</option>)}</select>
+                      <Select className="field" aria-label="Cada cuánto" value={l.period} onChange={(e) => setLine(l.id, { period: e.target.value as Period })}>{(Object.keys(PERIOD_LABEL) as Period[]).map((k) => <option key={k} value={k}>{PERIOD_LABEL[k]}</option>)}</Select>
                     </div>
                     <div className="flex flex-wrap items-center gap-3 text-sm">
                       <label className="flex min-h-11 items-center gap-2"><Switch checked={Boolean(l.optional)} onChange={(v) => setLine(l.id, { optional: v, on: v ? false : undefined })} label="Es opcional" /> Opcional</label>
@@ -306,7 +302,7 @@ export default function Quotes() {
             {msg && <p role="status" className="text-sm" style={{ color: 'var(--pos)' }}>{msg}</p>}
             <div className="flex flex-wrap items-center gap-3 no-print">
               <button type="button" className="btn btn-primary" onClick={() => void save()}>Guardar</button>
-              <button type="button" className="btn btn-ghost ml-auto" style={{ color: 'var(--neg)' }} onClick={async () => { if (window.confirm('¿Eliminar esta propuesta?')) { await db.remove(d.id); setD(null) } }}><Trash2 size={16} aria-hidden /> Eliminar</button>
+              <button type="button" className="btn btn-ghost ml-auto" style={{ color: 'var(--neg)' }} title={borrar === d.id ? 'Toca otra vez para borrar la propuesta' : 'Borra esta propuesta; te pide confirmar'} onClick={async () => { if (borrar === d.id) { setBorrar(''); await db.remove(d.id); setD(null) } else setBorrar(d.id) }}><Trash2 size={16} aria-hidden /> {borrar === d.id ? '¿Seguro? Toca otra vez' : 'Eliminar'}</button>
             </div>
           </div>
         )}

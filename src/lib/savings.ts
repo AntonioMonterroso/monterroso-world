@@ -1,7 +1,6 @@
 import type { Goal } from './finance'
 import { dayNum, isoFromNum } from './recur'
 
-/** Ahorro: el dinero apartado para metas no se toca, y si se toca, queda dicho por qué. */
 export type ReasonKind = 'emergency' | 'planned' | 'other'
 export type Move = { id: string; goal_id: string; account_id: string; amount: number; tx_date: string; reason?: string | null; reason_kind?: ReasonKind | null; plan_id?: string | null; source_payment_id?: string | null }
 export type Plan = { id: string; goal_id: string; account_id: string | null; amount: number; planned_for: string; reason: string; status: 'pending' | 'done' | 'cancelled'; event_id?: string | null }
@@ -17,7 +16,6 @@ const r2 = (n: number) => Math.round(n * 100) / 100
 export const isWithdrawal = (m: Pick<Move, 'amount'>) => Number(m.amount) < 0
 
 export type Summary = { saved: number; target: number; pct: number; deposited: number; withdrawn: number; net: number; withdrawals: number }
-/** Lo ahorrado en total y lo que entró y salió en un mes (YYYY-MM). */
 export function summarize(goals: Pick<Goal, 'saved' | 'target'>[], moves: Pick<Move, 'amount' | 'tx_date'>[], month: string): Summary {
   const saved = r2(goals.reduce((s, g) => s + Number(g.saved), 0))
   const target = r2(goals.reduce((s, g) => s + Number(g.target), 0))
@@ -28,7 +26,6 @@ export function summarize(goals: Pick<Goal, 'saved' | 'target'>[], moves: Pick<M
 }
 
 export type Impact = { newSaved: number; newPct: number; lostPct: number; tooMuch: boolean; big: boolean }
-/** Qué le pasa a la meta si sacas `amount`: se avisa antes de confirmar. "big" = más de la mitad de lo ahorrado. */
 export function withdrawalImpact(goal: Pick<Goal, 'saved' | 'target'>, amount: number): Impact {
   const saved = Number(goal.saved), target = Number(goal.target)
   const real = Math.min(Math.max(0, amount), saved)
@@ -37,7 +34,6 @@ export function withdrawalImpact(goal: Pick<Goal, 'saved' | 'target'>, amount: n
 }
 
 export type Pace = { perMonth: number; monthsLeft: number | null; eta: string | null; onTrack: boolean | null }
-/** A qué ritmo vas: promedio de aportes netos de los últimos 3 meses, cuándo llegarías y si es a tiempo. */
 export function paceOf(goal: Pick<Goal, 'saved' | 'target' | 'due_date'>, moves: Pick<Move, 'amount' | 'tx_date'>[], today: string): Pace {
   const end = today.slice(0, 7)
   const [y, m] = end.split('-').map(Number)
@@ -52,9 +48,7 @@ export function paceOf(goal: Pick<Goal, 'saved' | 'target' | 'due_date'>, moves:
   return { perMonth, monthsLeft, eta, onTrack: goal.due_date ? eta <= goal.due_date : null }
 }
 
-/** Fondo de emergencia sugerido: tres meses de lo que sueles gastar (redondeado a la centena). */
 export const emergencyTarget = (avgMonthlyExpense: number) => (avgMonthlyExpense > 0 ? Math.ceil((avgMonthlyExpense * 3) / 100) * 100 : 0)
 
-/** Retiros planeados que ya tocan (hoy o antes) y siguen esperando tu confirmación. */
 export const duePlans = (plans: Plan[], today: string) => plans.filter((p) => p.status === 'pending' && p.planned_for <= today).sort((a, b) => a.planned_for.localeCompare(b.planned_for))
 export const pendingPlans = (plans: Plan[]) => plans.filter((p) => p.status === 'pending').sort((a, b) => a.planned_for.localeCompare(b.planned_for))

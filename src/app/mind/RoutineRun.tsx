@@ -8,7 +8,6 @@ import { supabase } from '../../lib/supabase'
 import { useTable } from '../../lib/table'
 import { localISO } from '../../lib/time'
 
-/** Ejecución guiada: un paso a la vez, con cuenta regresiva. Cuenta como completada si haces al menos la mitad. */
 export default function RoutineRun() {
   const { id } = useParams()
   const nav = useNavigate()
@@ -29,11 +28,10 @@ export default function RoutineRun() {
   const [finished, setFinished] = useState<null | { completed: boolean; count: number }>(null)
   const [err, setErr] = useState('')
   const [sound, setSound] = useState(() => { try { return localStorage.getItem('mw_routine_sound') !== 'off' } catch { return true } })
-  const toggleSound = () => setSound((v) => { try { localStorage.setItem('mw_routine_sound', v ? 'off' : 'on') } catch { /* sin almacenamiento */ } if (!v) softChime(); return !v })
+  const toggleSound = () => setSound((v) => { try { localStorage.setItem('mw_routine_sound', v ? 'off' : 'on') } catch { } if (!v) softChime(); return !v })
 
   const ready = !routines.loading && !stepsDb.loading && !runsDb.loading
 
-  // Empieza en el primer paso que falte (para retomar si saliste)
   useEffect(() => {
     if (!ready || idx !== null || steps.length === 0) return
     const prev = todayRun && !todayRun.completed ? todayRun.done_steps : []
@@ -46,7 +44,6 @@ export default function RoutineRun() {
 
   const step = idx !== null ? steps[idx] : undefined
 
-  // Cuenta regresiva del paso
   useEffect(() => {
     if (!step) { setEndAt(null); setPaused(null); return }
     setPaused(null)

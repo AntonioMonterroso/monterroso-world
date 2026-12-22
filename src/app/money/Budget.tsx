@@ -25,7 +25,6 @@ export default function Budget() {
   const [limit, setLimit] = useState('')
   const [cur] = useState(defaultCurrency())
   const [err, setErr] = useState('')
-  // Por quincena: para cuando te pagan dos veces al mes. Se guarda en tus ajustes.
   const [view, setView] = useState<'mes' | 'quincena'>('mes')
   useEffect(() => { void getSettings().then((s) => { if ((s as { budgetView?: string }).budgetView === 'quincena') setView('quincena') }) }, [])
   const changeView = (v: 'mes' | 'quincena') => { setView(v); void patchSettings({ budgetView: v } as never) }

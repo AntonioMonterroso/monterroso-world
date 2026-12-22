@@ -33,7 +33,6 @@ describe('cocina', () => {
     expect(SEED_RECIPES.length).toBeGreaterThanOrEqual(40)
     const ready = rankRecipes(SEED_RECIPES.map((r) => ({ ...r, favorite: false })), SEED_PANTRY).filter((x) => x.miss.length === 0)
     expect(ready.length).toBeGreaterThanOrEqual(35)
-    // Solo pueden faltar cosas que de verdad no estaban en la lista (leche, limón…)
     const extra = new Set(SEED_RECIPES.flatMap((r) => r.ingredients.filter((i) => i.k && !names.includes(norm(i.k))).map((i) => i.k)))
     expect([...extra].sort()).toEqual(['Chile guaque', 'Leche', 'Lechuga', 'Limón', 'Papa'])
   })

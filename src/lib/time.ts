@@ -15,6 +15,5 @@ export const toMin = (hhmm: string) => {
 }
 export const nowMin = (d = new Date()) => d.getHours() * 60 + d.getMinutes()
 
-/** Fecha local en formato YYYY-MM-DD (no UTC). */
 export const localISO = (d = new Date()) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`

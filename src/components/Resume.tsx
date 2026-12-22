@@ -3,7 +3,6 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { clearResume, loadResume, saveResume, type ResumeNote } from '../lib/resume'
 
-/** Al cerrar una ronda sin terminar: una línea opcional para acordarte por dónde ibas. */
 export function ResumeField({ task }: { task: string }) {
   const [v, setV] = useState('')
   const [saved, setSaved] = useState(false)
@@ -20,7 +19,6 @@ export function ResumeField({ task }: { task: string }) {
   )
 }
 
-/** Nota tenue en Hoy: un solo renglón, sin colores fuertes ni avisos. Se puede retomar o descartar con un toque. */
 export function ResumeHint() {
   const [n, setN] = useState<ResumeNote | null>(null)
   useEffect(() => { loadResume().then(setN) }, [])

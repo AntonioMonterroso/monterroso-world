@@ -19,7 +19,6 @@ export default function Deliveries() {
   const [msg, setMsg] = useState('')
   const today = localISO()
 
-  /** El seguimiento es un recordatorio normal: usa los avisos push que ya tienes. */
   const syncReminder = async (d: Delivery, follow: string | null): Promise<string | null> => {
     if (d.event_id) await supabase.from('events').delete().eq('id', d.event_id)
     if (!follow) return null

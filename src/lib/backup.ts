@@ -1,7 +1,6 @@
 import { getSettings, patchSettings } from './settings'
 import { supabase } from './supabase'
 
-/** Respaldo: baja tus datos a un archivo en tu equipo. No incluye la bóveda (ya está cifrada aparte) ni las notas de voz. */
 export const BACKUP_TABLES = [
   'fin_accounts', 'fin_transactions', 'fin_transfers', 'fin_budgets', 'fin_goal_moves', 'fin_areas', 'fin_categories', 'savings_goals', 'savings_plans', 'subscriptions', 'loans', 'loan_payments',
   'projects', 'payments', 'quotes', 'quote_packages', 'quote_extras', 'quote_page', 'deliveries',

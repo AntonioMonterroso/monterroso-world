@@ -18,7 +18,6 @@ const mmss = (s: number) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${St
 
 const label = (s: Slide) => (s.kind === 'verse' ? s.reference || s.body : s.kind === 'phrase' ? s.body : s.title || s.body || s.url) ?? '(vacía)'
 
-/** Control remoto: avanza las diapositivas de la pantalla de la iglesia y te guía con el guion y los tiempos. */
 export default function Presenter() {
   const { id } = useParams()
   const nav = useNavigate()
@@ -30,7 +29,7 @@ export default function Presenter() {
   const phases = phasesDb.rows.filter((p) => p.sermon_id === id).sort((a, b) => a.position - b.position)
 
   const [tab, setTab] = useState<'slides' | 'script'>('slides')
-  const [idx, setIdx] = useState(-1) // -1 = pantalla de inicio con el logo
+  const [idx, setIdx] = useState(-1)
   const [church, setChurch] = useState<Church>({ name: '', logo: '' })
   const [displays, setDisplays] = useState(0)
   const [copied, setCopied] = useState(false)
@@ -41,11 +40,9 @@ export default function Presenter() {
   const chan = useRef<RealtimeChannel | null>(null)
   const ready = useRef(false)
 
-  // Guion y tiempo
   const [running, setRunning] = useState(false)
   const [elapsed, setElapsed] = useState(0)
   const [pi, setPi] = useState(0)
-  // Tiempo por fase: cuánto llevas en cada una (se suma mientras corre el cronómetro)
   const [spent, setSpent] = useState<Record<number, number>>({})
   const piRef = useRef(0)
   piRef.current = pi
@@ -66,7 +63,6 @@ export default function Presenter() {
     if (ready.current) chan.current?.send({ type: 'broadcast', event: 'slide', payload: latest.current() })
   }, [])
 
-  // Canal en vivo
   const token = sermon?.live_token
   useEffect(() => {
     if (!token) return
@@ -94,21 +90,18 @@ export default function Presenter() {
     return () => window.removeEventListener('keydown', h)
   }, [go])
 
-  // Pantalla encendida
   useEffect(() => {
     let lock: WakeLockSentinel | null = null
     navigator.wakeLock?.request('screen').then((l) => { lock = l }).catch(() => {})
     return () => { lock?.release().catch(() => {}) }
   }, [])
 
-  // Cronómetro
   useEffect(() => {
     if (!running) return
     const t = setInterval(() => { setElapsed((e) => e + 1); setSpent((m) => ({ ...m, [piRef.current]: (m[piRef.current] ?? 0) + 1 })) }, 1000)
     return () => clearInterval(t)
   }, [running])
 
-  // Voz (opcional, depende del navegador)
   useEffect(() => {
     if (!voice) return
     const Ctor = speechCtor()
@@ -122,7 +115,7 @@ export default function Presenter() {
         if (cmd && Date.now() - last > 1200) { last = Date.now(); go(cmd === 'next' ? 1 : -1) }
       }
     }
-    rec.onend = () => { if (on) { try { rec.start() } catch { /* ya iniciado */ } } }
+    rec.onend = () => { if (on) { try { rec.start() } catch { } } }
     rec.onerror = () => setVoiceMsg('No pude usar el micrófono.')
     try { rec.start(); setVoiceMsg('Escuchando: di “siguiente” o “anterior”.') } catch { setVoice(false) }
     return () => { on = false; rec.stop(); setVoiceMsg('') }
@@ -131,7 +124,7 @@ export default function Presenter() {
   const link = token ? `${location.origin}${import.meta.env.BASE_URL}live/${token}` : ''
   useEffect(() => { if (showQr && link) QRCode.toDataURL(link, { margin: 1, width: 220, color: { dark: '#0b1730', light: '#f1ebdd' } }).then(setQr) }, [showQr, link])
 
-  const copy = async () => { try { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 1800) } catch { /* sin permiso */ } }
+  const copy = async () => { try { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 1800) } catch { } }
   const saveChurch = (c: Church) => { setChurch(c); patchSettings({ church: c }) }
 
   if (!sermon) return <div className="fixed inset-0 z-50 grid place-items-center" style={{ background: 'var(--bg)' }}><p>{sermons.loading ? 'Cargando…' : 'No encontré esta prédica.'}</p></div>
@@ -163,7 +156,6 @@ export default function Presenter() {
 
       <div className="flex-1 overflow-y-auto px-4 pb-4">
         <div className="mx-auto grid max-w-3xl gap-5">
-          {/* Enlace de la pantalla */}
           <section className="rounded-2xl border p-4" style={{ borderColor: 'var(--line-soft)', background: 'var(--surface)' }} aria-label="Pantalla de la iglesia">
             <p className="text-sm" style={{ color: 'var(--ink-soft)' }}>Abre este enlace en la pantalla de la iglesia. Solo quien lo tenga podrá verla.</p>
             <p className="mt-2 break-all rounded-lg px-3 py-2 text-xs" style={{ background: 'var(--bg)', color: 'var(--sky)' }}>{link}</p>
@@ -222,7 +214,7 @@ export default function Presenter() {
 
               {phases.length === 0 ? <p className="text-sm" style={{ color: 'var(--ink-soft)' }}>Esta prédica no tiene guion. Agrega fases en su página.</p> : (
                 <>
-                  <ol className="flex gap-2 overflow-x-auto pb-1" aria-label="Fases">
+                  <ol className="flex flex-wrap gap-2" aria-label="Fases">
                     {phases.map((p, i) => <li key={p.id}><button onClick={() => setPi(i)} aria-current={pi === i} className="min-h-11 shrink-0 rounded-full border px-4 text-sm" style={{ borderColor: pi === i ? 'var(--accent)' : 'var(--line)', background: pi === i ? 'var(--accent)' : 'transparent', color: pi === i ? 'var(--bg)' : 'var(--ink-soft)' }}>{i + 1}. {p.title}{p.minutes ? ` · ${spent[i] ? `${Math.floor(spent[i] / 60)}/` : ''}${p.minutes}′` : ''}</button></li>)}
                   </ol>
                   <section className="rounded-2xl border p-5" style={{ borderColor: 'var(--line-soft)', background: 'var(--surface)' }} aria-label={phase?.title}>

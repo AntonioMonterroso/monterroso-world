@@ -14,7 +14,6 @@ import { Empty } from '../money/shared'
 
 const STATE = { late: { tone: 'var(--aviso)', text: 'Atrasado' }, pending: { tone: 'var(--ink-faint)', text: 'Por cobrar' }, paid: { tone: 'var(--pos)', text: 'Pagó' }, none: { tone: 'var(--borde)', text: 'Sin mensualidad' } } as const
 
-/** Trabajo por cliente: cada uno con el estado de su cobro del mes y su trabajo activo. */
 export default function Clients() {
   const db = useProjects()
   const nav = useNavigate()
@@ -22,7 +21,6 @@ export default function Clients() {
   const [month, setMonth] = useState(currentMonth())
   const [q, setQ] = useState('')
 
-  // Los enlaces viejos (/trabajo?abrir=id) abren ese trabajo en la vista por mes
   useEffect(() => { const id = sp.get('abrir'); if (id) { setSp({}, { replace: true }); nav(`/app/trabajo/mes?abrir=${id}`, { replace: true }) } }, [sp, nav, setSp])
 
   const extras = useAllClientExtra()
@@ -32,7 +30,6 @@ export default function Clients() {
   const [newClient, setNewClient] = useState(false)
   const [payFor, setPayFor] = useState<string | null>(null)
   const [msg, setMsg] = useState('')
-  // Lo pendiente de todos hasta hoy (no depende del mes que mires)
   const owedAll = useMemo(() => groupClients(db.projects, db.payments, currentMonth()).filter((c) => c.statement.pending > 0), [db.projects, db.payments])
   const owedTotal = owedAll.reduce((s, c) => s + c.statement.pending, 0)
   const lateCount = owedAll.filter((c) => c.statement.lines.some((l) => l.late)).length

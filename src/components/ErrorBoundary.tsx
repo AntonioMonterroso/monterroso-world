@@ -1,6 +1,5 @@
 import { Component, type ReactNode } from 'react'
 
-/** Si una pantalla falla (o no baja por falta de internet), en lugar de quedar en blanco se ve un mensaje amable con «Reintentar». */
 export default class ErrorBoundary extends Component<{ children: ReactNode; resetKey?: string }, { error: Error | null; key?: string }> {
   state: { error: Error | null; key?: string } = { error: null, key: this.props.resetKey }
   static getDerivedStateFromError(error: Error) { return { error } }

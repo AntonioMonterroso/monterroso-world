@@ -19,7 +19,6 @@ export const PRIORITIES: { id: 1 | 2 | 3; label: string; color: string }[] = [
 
 export type Embed = { src: string; ratio: string | null; height?: number }
 
-/** Convierte un enlace en algo que se pueda incrustar de forma segura. Solo sitios permitidos. */
 export function inspirationEmbed(input: string): Embed | null {
   let u: URL
   try { u = new URL(input.trim()) } catch { return null }
@@ -41,7 +40,6 @@ export function inspirationEmbed(input: string): Embed | null {
   return canva ? { src: canva, ratio: '16 / 9' } : null
 }
 
-/** "#Diseño, logos  referencia" → ['diseño','logos','referencia'] (sin repetir, máximo 12). */
 export function normalizeTags(input: string): string[] {
   const seen = new Set<string>()
   for (const raw of input.split(/[,\s]+/)) {
@@ -56,14 +54,12 @@ export const mapsSearchUrl = (q: string) => (/^https?:\/\//i.test(q) ? q : `http
 
 const r2 = (n: number) => Math.round(n * 100) / 100
 
-/** Total pendiente por moneda de lo que aún no compras (solo artículos con precio). */
 export function pendingTotals(items: Pick<ShopItem, 'status' | 'price' | 'currency'>[]): Record<string, number> {
   const out: Record<string, number> = {}
   for (const i of items) if (i.status === 'pending' && i.price) out[i.currency] = r2((out[i.currency] ?? 0) + Number(i.price))
   return out
 }
 
-/** Categoría de gasto para registrar la compra en Finanzas. */
 export const expenseCategoryFor = (c: string) => (c === 'Instrumento' ? 'Instrumentos' : c === 'Equipo y tecnología' ? 'Equipo y tecnología' : c === 'Software' ? 'Software y servicios' : c === 'Casa' ? 'Casa' : c === 'Súper y comida' ? 'Comida' : c === 'Libros' ? 'Educación' : 'Otros')
 
 export const sortShopping = <T extends Pick<ShopItem, 'priority' | 'name'>>(items: T[]) => [...items].sort((a, b) => a.priority - b.priority || a.name.localeCompare(b.name, 'es'))

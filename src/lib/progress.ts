@@ -6,7 +6,6 @@ import { balance, levelOf, totalXp, xpByDay, type XpData } from './xp'
 export type Reward = { id: string; name: string; cost: number; active: boolean }
 export type Claim = { id: string; reward_id: string | null; name: string; cost: number; day: string }
 
-/** Puntos, nivel y recompensas, calculados con lo que ya registras. */
 export function useProgress() {
   const tasks = useTable<XpData['tasks'][number] & { id: string }>('tasks', { col: 'created_at', asc: false })
   const habitLogs = useTable<{ id: string; day: string }>('habit_logs', { col: 'day', asc: false })

@@ -1,4 +1,3 @@
-// Solo desarrollo: imita lo mínimo de PostgREST en memoria para probar la interfaz sin sesión real.
 type Row = Record<string, unknown>
 const db: Record<string, Row[]> = { schedule_blocks: [], settings: [], tasks: [], inbox_items: [], events: [], occurrence_state: [], projects: [], payments: [], songs: [], setlists: [], practice_logs: [], sermons: [], sermon_phases: [], sermon_slides: [], faith_notes: [], fin_transactions: [], fin_budgets: [], savings_goals: [], subscriptions: [], loans: [], loan_payments: [], workouts: [], workout_items: [], training_partners: [], workout_logs: [], body_metrics: [], health_days: [], share_links: [], habits: [], habit_logs: [], focus_sessions: [], vault_meta: [], vault_items: [], videos: [], video_notes: [], links: [], boards: [], inspirations: [], trips: [], places: [], shopping_items: [], voice_notes: [], song_shares: [], routines: [], routine_steps: [], routine_runs: [], deliveries: [], rewards: [], reward_claims: [], if_then: [], fin_goal_moves: [], savings_plans: [], quote_packages: [], quote_extras: [], quote_page: [], quotes: [], renewals: [], stuff: [], promises: [], fin_accounts: [], fin_transfers: [], exit_lists: [], day_checkins: [], fin_areas: [], fin_categories: [], block_notification_log: [], notification_log: [] }
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -20,7 +19,6 @@ export function installMockApi() {
     const method = (init?.method ?? 'GET').toUpperCase()
     const headers = new Headers(init?.headers)
     const single = (headers.get('Accept') ?? '').includes('vnd.pgrst.object')
-    // Filtros básicos de PostgREST (solo para probar en desarrollo): eq, gte, lte, gt, lt, is.null y not.is.null
     const cmp = (a: unknown, b: string) => String(a ?? '').localeCompare(b, undefined, { numeric: true })
     const match = (r: Row) => [...url.searchParams].every(([k, v]) => {
       if (v.startsWith('eq.')) return String(r[k]) === v.slice(3)

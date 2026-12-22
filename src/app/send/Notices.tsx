@@ -14,7 +14,6 @@ type Ev = { id: string; title: string }
 type BLog = { id: string; block_id: string; occ_date: string; kind: string; sent_at: string }
 type Item = { id: string; title: string; kind: string; sent_at: string; nag_count: number }
 
-/** Pendientes: lo que anotaste sin clasificar, lo que requiere tu acción y el historial de avisos. */
 export default function Notices() {
   const today = localISO()
   const ev = useEvents()
@@ -31,7 +30,6 @@ export default function Notices() {
   const [tab, setTab] = useState<'pending' | 'history'>('pending')
   const [err, setErr] = useState('')
 
-  // Recordatorios de los últimos 7 días y de hoy que aún no confirmas
   const overdue = useMemo(() => {
     const now = new Date().getHours() * 60 + new Date().getMinutes()
     return ev.between(isoFromNum(dayNum(today) - 7), today).filter((o) => o.event.type === 'reminder' && !o.state.done && (o.date < today || o.event.start_min <= now))
@@ -42,7 +40,6 @@ export default function Notices() {
   const waitingNoDate = deliveries.rows.filter((d) => isOpen(d) && d.status !== 'to_send' && !followUpDue(d, today)).length
   const pendingCount = overdue.length + toSend.length + follow.length + unsorted.length
 
-  // Todo lo demás, por fecha: lo próximo de otras secciones (nada de esto suena; aquí espera tranquilo)
   const later = useMemo(() => {
     const lim = isoFromNum(dayNum(today) + 30)
     const rows: { key: string; date: string; title: string; sub: string; to: string; color: string }[] = []

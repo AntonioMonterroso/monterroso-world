@@ -6,7 +6,6 @@ import { useTable } from './table'
 export type FinArea = { id: string; key: string; name: string; color: string; position: number }
 export type FinCategory = { id: string; kind: Kind; name: string; position: number }
 
-/** Colores que se pueden elegir para un área. Son tonos del sistema, así que siempre combinan. */
 export const AREA_COLORS: { id: string; label: string }[] = [
   { id: 'var(--web)', label: 'Azul' },
   { id: 'var(--musica)', label: 'Rosa' },
@@ -20,7 +19,6 @@ export const AREA_COLORS: { id: string; label: string }[] = [
 
 let seeding: Promise<void> | null = null
 
-/** Primera vez: siembra las áreas y categorías base. Una sola siembra a la vez y nunca de nuevo. */
 async function seedOnce() {
   const { data: s } = await supabase.from('settings').select('data').maybeSingle()
   const cur = (s?.data ?? {}) as { finTaxSeeded?: boolean }
@@ -36,7 +34,6 @@ async function seedOnce() {
 const slug = () => `a_${Math.random().toString(36).slice(2, 8)}`
 const norm = (s: string) => s.trim().toLowerCase()
 
-/** Áreas y categorías de dinero del usuario, con todo lo necesario para crearlas, renombrarlas y ordenarlas. */
 export function useTaxonomy() {
   const areasDb = useTable<FinArea>('fin_areas', { col: 'position', asc: true })
   const catsDb = useTable<FinCategory>('fin_categories', { col: 'position', asc: true })
@@ -53,7 +50,6 @@ export function useTaxonomy() {
   const categories = catsDb.rows
   const cats = useCallback((kind: Kind) => categories.filter((c) => c.kind === kind), [categories])
 
-  /** Si el área no existe (p. ej. se borró), igual se muestra con su clave. */
   const areaMeta = useCallback((key: string): { key: string; name: string; color: string } => areas.find((a) => a.key === key) ?? { key, name: key, color: 'var(--ink-faint)' }, [areas])
 
   const ensureCategory = useCallback(async (kind: Kind, raw: string): Promise<string> => {
@@ -75,7 +71,6 @@ export function useTaxonomy() {
     return key
   }, [areas, areasDb])
 
-  /** Renombra una categoría y actualiza todo lo que ya la usa (movimientos, presupuestos, suscripciones). */
   const renameCategory = useCallback(async (c: FinCategory, name: string) => {
     const next = name.trim()
     if (!next || next === c.name) return
@@ -87,7 +82,6 @@ export function useTaxonomy() {
     }
   }, [catsDb])
 
-  /** Mueve una posición arriba o abajo dentro de su lista. */
   const move = useCallback(async <T extends { id: string; position: number }>(list: T[], i: number, d: -1 | 1, db: { update: (id: string, p: { position: number }) => Promise<void> }) => {
     const a = list[i], b = list[i + d]
     if (!a || !b) return

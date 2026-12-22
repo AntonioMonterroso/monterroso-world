@@ -5,7 +5,6 @@ export type Promise_ = { id: string; text: string; person: string | null; due_da
 
 const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
 
-/** Busca por nombre, lugar o persona, sin importar acentos ni mayúsculas. Todas las palabras deben aparecer. */
 export function findStuff(items: Stuff[], q: string): Stuff[] {
   const toks = norm(q).split(/\s+/).filter(Boolean)
   if (!toks.length) return items
@@ -14,7 +13,6 @@ export function findStuff(items: Stuff[], q: string): Stuff[] {
 
 export const daysLent = (i: Pick<Stuff, 'created_at'>, today: string) => Math.max(0, dayNum(today) - dayNum(i.created_at.slice(0, 10)))
 
-/** Cosas prestadas que ya toca pedir de vuelta (fecha cumplida) o que llevan mucho tiempo fuera. */
 export function lentToChase(items: Stuff[], today: string, longDays = 21): Stuff[] {
   return items.filter((i) => i.kind === 'lent' && !i.returned && ((i.remind_on && i.remind_on <= today) || (!i.remind_on && daysLent(i, today) >= longDays)))
 }

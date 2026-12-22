@@ -9,10 +9,11 @@ import { supabase } from '../../lib/supabase'
 import { useTable } from '../../lib/table'
 import { fmtMin, localISO, toMin } from '../../lib/time'
 import { Empty, ErrorBar } from '../money/shared'
+import Select from '../../components/Select'
 
 const KEY = 'mw_exit_checked'
 type Checked = { day: string; lists: Record<string, string[]> }
-const loadChecked = (): Checked => { try { const c = JSON.parse(localStorage.getItem(KEY) ?? '') as Checked; if (c.day === localISO()) return c } catch { /* vacío */ } return { day: localISO(), lists: {} } }
+const loadChecked = (): Checked => { try { const c = JSON.parse(localStorage.getItem(KEY) ?? '') as Checked; if (c.day === localISO()) return c } catch { } return { day: localISO(), lists: {} } }
 
 let seeding: Promise<void> | null = null
 async function seedOnce() {
@@ -25,7 +26,6 @@ async function seedOnce() {
 
 type Draft = { id?: string; name: string; kind: ExitKind; text: string; remind: boolean; time: string; daily: boolean; date: string }
 
-/** Antes de salir: una lista por contexto. Marca lo que ya llevas; avisa lo que más olvidas. */
 export default function Exit() {
   const db = useTable<ExitList>('exit_lists', { col: 'position', asc: true })
   const [sp, setSp] = useSearchParams()
@@ -39,7 +39,7 @@ export default function Exit() {
     seeding.then(() => db.reload())
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [db.loading, db.rows.length])
-  useEffect(() => { try { localStorage.setItem(KEY, JSON.stringify(checked)) } catch { /* sin almacenamiento */ } }, [checked])
+  useEffect(() => { try { localStorage.setItem(KEY, JSON.stringify(checked)) } catch { } }, [checked])
   useEffect(() => { const l = sp.get('lista'); if (l) { setSel(l); setSp({}, { replace: true }) } }, [sp, setSp])
 
   const list = db.rows.find((l) => l.id === sel) ?? db.rows[0]
@@ -99,14 +99,14 @@ export default function Exit() {
           <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); void commit() }}>
             <label className="grid gap-2 text-sm">Nombre<input autoFocus className="field" value={draft.name} maxLength={60} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="Tocada en la boda" /></label>
             <label className="grid gap-2 text-sm">Tipo (para avisarte antes de tus eventos)
-              <select className="field" value={draft.kind} onChange={(e) => setDraft({ ...draft, kind: e.target.value as ExitKind })}>{(Object.keys(EXIT_KINDS) as ExitKind[]).map((k) => <option key={k} value={k}>{EXIT_KINDS[k]}</option>)}</select>
+              <Select className="field" value={draft.kind} onChange={(e) => setDraft({ ...draft, kind: e.target.value as ExitKind })}>{(Object.keys(EXIT_KINDS) as ExitKind[]).map((k) => <option key={k} value={k}>{EXIT_KINDS[k]}</option>)}</Select>
             </label>
             <label className="grid gap-2 text-sm">Qué llevar, una cosa por línea<textarea className="field py-3" rows={8} value={draft.text} onChange={(e) => setDraft({ ...draft, text: e.target.value })} placeholder={'Cables\nPedales\nBaquetas'} /></label>
             <label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" className="size-5" checked={draft.remind} onChange={(e) => setDraft({ ...draft, remind: e.target.checked })} /> Avisarme con una notificación</label>
             {draft.remind && (
               <div className="grid grid-cols-2 gap-3">
                 <label className="grid gap-2 text-sm">Hora<input type="time" className="field" value={draft.time} onChange={(e) => setDraft({ ...draft, time: e.target.value })} /></label>
-                <label className="grid gap-2 text-sm">Cuándo<select className="field" value={draft.daily ? 'd' : 'o'} onChange={(e) => setDraft({ ...draft, daily: e.target.value === 'd' })}><option value="d">Todos los días</option><option value="o">Solo una vez</option></select></label>
+                <label className="grid gap-2 text-sm">Cuándo<Select className="field" value={draft.daily ? 'd' : 'o'} onChange={(e) => setDraft({ ...draft, daily: e.target.value === 'd' })}><option value="d">Todos los días</option><option value="o">Solo una vez</option></Select></label>
                 {!draft.daily && <label className="col-span-2 grid gap-2 text-sm">Fecha<input type="date" className="field" value={draft.date} onChange={(e) => setDraft({ ...draft, date: e.target.value })} /></label>}
               </div>
             )}

@@ -1,9 +1,7 @@
-// Enlaces para compañeros. El token viaja en el enlace; en la base solo se guarda su hash.
 const b64url = (b: Uint8Array) => btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 const b64 = (b: ArrayBuffer | Uint8Array) => btoa(String.fromCharCode(...new Uint8Array(b)))
 const unb64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0))
 
-/** 192 bits aleatorios, seguros para usar en una URL. */
 export const newToken = () => b64url(crypto.getRandomValues(new Uint8Array(24)))
 
 export async function tokenHash(token: string): Promise<string> {

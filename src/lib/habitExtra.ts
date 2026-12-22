@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { getSettings, patchSettings } from './settings'
 
-/** Extras de un hábito, guardados en tus ajustes (sin tabla nueva):
- *  `perDay` = contador (8 vasos de agua: se marca hecho al llegar a 8), `monthGoal` = días que quieres en el mes. */
 export type HabitExtra = { perDay?: number; monthGoal?: number; tally?: Record<string, number> }
 export type HabitExtras = Record<string, HabitExtra>
 
@@ -26,7 +24,6 @@ export function cleanExtras(raw: unknown, today: string): HabitExtras {
   return out
 }
 
-/** Nuevo conteo del día y si con eso el hábito queda hecho. */
 export function step(extra: HabitExtra | undefined, day: string, delta: number): { count: number; done: boolean } {
   const per = extra?.perDay ?? 1
   const count = Math.max(0, Math.min(99, (extra?.tally?.[day] ?? 0) + delta))

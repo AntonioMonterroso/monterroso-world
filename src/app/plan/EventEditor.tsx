@@ -43,7 +43,6 @@ export default function EventEditor({ target, onClose, onSave, onDelete, onSkip 
   const [newItem, setNewItem] = useState('')
   const [confirm, setConfirm] = useState(false)
   const [err, setErr] = useState('')
-  // Lugares que ya usaste: si el evento se llama igual que otro («ensayo»), te propone el mismo lugar
   const [places, setPlaces] = useState<{ title: string; kind: string; location: string }[]>([])
   const [exitName, setExitName] = useState<string | null>(null)
   useEffect(() => {
@@ -73,7 +72,7 @@ export default function EventEditor({ target, onClose, onSave, onDelete, onSkip 
   }, [target])
 
   useEffect(() => {
-    const h = (ev: KeyboardEvent) => { if (ev.key === 'Escape') onClose() }
+    const h = (ev: KeyboardEvent) => { if (ev.key === 'Escape' && !ev.defaultPrevented) onClose() }
     window.addEventListener('keydown', h)
     return () => window.removeEventListener('keydown', h)
   }, [onClose])
@@ -104,7 +103,7 @@ export default function EventEditor({ target, onClose, onSave, onDelete, onSkip 
   return (
     <>
       {target && (
-        <motion.div className="fixed inset-0 z-40 grid items-end justify-items-center md:items-center" style={{ background: 'rgba(5,10,24,.6)' }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }} onMouseDown={onClose}>
+        <motion.div className="fixed inset-0 z-40 grid items-end justify-items-center md:items-center" style={{ background: 'rgba(5,10,24,.6)' }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }} onDoubleClick={(e) => { if (e.target === e.currentTarget) onClose() }}>
           <motion.form role="dialog" aria-modal="true" aria-label="Evento o recordatorio" onSubmit={submit} onMouseDown={(e) => e.stopPropagation()}
             className="sheet-max w-full max-w-lg overflow-auto rounded-t-3xl border p-5 md:rounded-3xl"
             style={{ background: 'var(--surface)', borderColor: 'var(--line)', paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))' }}

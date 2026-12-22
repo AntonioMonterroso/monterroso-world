@@ -13,7 +13,6 @@ export type WeekReview = {
 
 const sum = (by: Map<string, DayXp>, days: string[]) => days.reduce((s, d) => s + (by.get(d)?.total ?? 0), 0)
 
-/** Resumen de una semana en tono amable: reconoce lo hecho, nunca regaña por lo que faltó. */
 export function weekReview(by: Map<string, DayXp>, days: string[], prevDays: string[], energies: Record<string, number | null>): WeekReview {
   const points = sum(by, days)
   const prevPoints = sum(by, prevDays)

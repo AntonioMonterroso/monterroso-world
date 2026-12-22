@@ -22,7 +22,7 @@ describe('búsqueda', () => {
   it('lo que empieza con la palabra va primero y el detalle pesa menos', () => {
     const r = searchHits(items, 'luna').map((i) => i.title)
     expect(r[0]).toBe('Luna de octubre')
-    expect(r).toContain('Renovar dominio') // coincide solo por el detalle
+    expect(r).toContain('Renovar dominio')
     expect(r.indexOf('Renovar dominio')).toBeGreaterThan(r.indexOf('Sitio Panadería Luna'))
   })
   it('respeta el límite y la consulta vacía no devuelve nada', () => {

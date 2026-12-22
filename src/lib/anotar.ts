@@ -1,7 +1,5 @@
 import { DEFAULT_EXPENSE_CATEGORIES } from './finance'
 
-/** ＋ Anotar entiende frases escritas como hablas, con reglas simples de palabras (sin servicios de pago).
- *  Con el uso aprende tus palabras: si «pollo» siempre lo cambias a Comida, la próxima vez ya lo pone ahí. */
 export type Kind = 'gasto' | 'ingreso' | 'cobro' | 'evento' | 'comprar' | 'prestado' | 'promesa' | 'idea' | 'video' | 'enlace' | 'transferencia' | 'bandeja'
 export type Entendido = {
   kind: Kind
@@ -27,7 +25,6 @@ export const KIND_LABEL: Record<Kind, string> = { gasto: 'Gasto', ingreso: 'Ingr
 
 export const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
 
-// Palabras de fábrica → categoría de gasto
 const WORDS: [RegExp, string][] = [
   [/almuerz|cena|desayun|comida|super|pollo|carne|pan|tortilla|cafe|refac|pizza|hambur|fruta|verdura|leche|huevo|tienda/, 'Comida'],
   [/gasolina|bus|uber|taxi|pasaje|parqueo|transporte|combustible/, 'Transporte'],
@@ -49,14 +46,12 @@ export function categoryFor(text: string, learned: Learned = {}): string {
   for (const [re, cat] of WORDS) if (re.test(t)) return cat
   return 'Otros'
 }
-/** La palabra que se aprende de una frase: la primera con más de 2 letras que no sea un número. */
 export const keyWord = (text: string) => norm(text).split(/[^a-z0-9ñ]+/).find((w) => w.length > 2 && !/^\d+$/.test(w)) ?? ''
 
 const DAYS = ['dom', 'lun', 'mar', 'mie', 'jue', 'vie', 'sab']
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 const addDays = (s: string, n: number) => { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() + n); return iso(d) }
 
-/** «hoy», «mañana», «ayer» o un día de la semana (el próximo). Devuelve la fecha y lo que sobra del texto. */
 export function takeDate(text: string, today: string): { date: string | null; rest: string } {
   const t = norm(text)
   let m = t.match(/\b(pasado manana|manana|hoy|ayer)\b/)
@@ -75,7 +70,6 @@ export function takeDate(text: string, today: string): { date: string | null; re
   return { date: null, rest: text }
 }
 
-/** «7pm», «7:30 pm», «19:00», «a las 7». */
 export function takeTime(text: string): { min: number | null; rest: string } {
   const m = text.match(/(?:\ba las\s+)?\b(\d{1,2})(?::(\d{2}))?\s*(am|pm|a\.m\.|p\.m\.|h|hrs)?\b/i)
   if (!m) return { min: null, rest: text }
@@ -93,7 +87,6 @@ const eventKind = (t: string): Entendido['eventKind'] => { const n = norm(t); re
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 const money = (n: number) => `Q ${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
-/** El identificador de un video de YouTube a partir de su enlace. */
 export function youtubeId(url: string): string | null {
   const m = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/))([A-Za-z0-9_-]{4,20})/)
   return m ? m[1] : null
@@ -105,16 +98,14 @@ export function entender(raw: string, ctx: Ctx): Entendido {
   if (!text) return bandeja
   const t = norm(text)
 
-  // Pegar un enlace lo guarda en Privado › Guardado: YouTube a Videos y lo demás a Links
   if (/^https?:\/\/\S+$/i.test(text)) {
     const id = youtubeId(text)
     if (id) return { kind: 'video', url: text, videoId: id, title: 'Video de YouTube', label: 'Video · Guardado › Aprender' }
     let host = text
-    try { host = new URL(text).hostname.replace(/^www\./, '') } catch { /* deja el texto */ }
+    try { host = new URL(text).hostname.replace(/^www\./, '') } catch { }
     return { kind: 'enlace', url: text, title: host, label: `Enlace · Guardado › Links` }
   }
 
-  // «pasé 500 de efectivo a banco», «transferí Q 200 del BAM a efectivo»
   const tr = text.match(/^(?:pas[eé]|transfer[ií]|mov[ií]|traslad[eé]|deposit[eé])\s+(?:q\s*)?(\d+(?:[.,]\d+)?)\s+(?:de|del|desde)\s+(.+?)\s+(?:a|al|hacia)\s+(.+)$/i)
   if (tr && ctx.accounts?.length) {
     const find = (q: string) => { const n = norm(q).replace(/^(la|el|mi|cuenta|cuenta de)\s+/, ''); return ctx.accounts!.find((a) => norm(a.name) === n) ?? ctx.accounts!.find((a) => norm(a.name).includes(n) || n.includes(norm(a.name))) }
@@ -122,7 +113,6 @@ export function entender(raw: string, ctx: Ctx): Entendido {
     if (from && to && from.id !== to.id && amount > 0) return { kind: 'transferencia', fromId: from.id, toId: to.id, amount, date: ctx.today, title: `${from.name} → ${to.name}`, label: `Transferencia · ${from.name} → ${to.name} · ${money(amount)}` }
   }
 
-  // +Q 300 tocada boda → ingreso; Q 45 almuerzo → gasto
   let m = text.match(/^\+\s*q?\s*(\d+(?:[.,]\d+)?)\s*(.*)$/i)
   if (m) {
     const amount = Number(m[1].replace(',', '.')); const desc = m[2] || 'Ingreso'
@@ -139,7 +129,6 @@ export function entender(raw: string, ctx: Ctx): Entendido {
     return { kind: 'gasto', amount, category, area: AREA_OF[category] ?? 'personal', title: cap(rest || category), date: date ?? ctx.today, label: `Gasto · ${category} · ${money(amount)}` }
   }
 
-  // «Imperio pagó 1500», «me pagó barbería Q 250 ayer», «recibí 500 de Imperio», «cobré Q 300 a barbería»: un pago con monto
   if (/\b(pago|pagaron|recibi|cobre)\b/.test(t) && /\d/.test(text)) {
     const num = text.match(/(?:q\s*)?(\d+(?:[.,]\d{1,2})?)/i)
     if (num) {
@@ -151,7 +140,6 @@ export function entender(raw: string, ctx: Ctx): Entendido {
     }
   }
 
-  // cobré barbería
   m = text.match(/^cobr[eé]\s+(?:a\s+|de\s+)?(.+)$/i)
   if (m) {
     const q = norm(m[1])
@@ -159,15 +147,12 @@ export function entender(raw: string, ctx: Ctx): Entendido {
     if (hit) return { kind: 'cobro', clientId: hit.id, title: hit.title, label: `Cobro · ${hit.title}` }
   }
 
-  // comprar leche
   m = text.match(/^comprar\s+(.+)$/i)
   if (m) return { kind: 'comprar', title: cap(m[1]), category: 'Súper y comida', label: `Por comprar · ${cap(m[1])}` }
 
-  // le presté el cable a Luis · me prestó
   m = text.match(/prest[eé]\s+(?:el |la |los |las |mi |mis |un |una )?(.+?)\s+a\s+(.+)$/i)
   if (m) return { kind: 'prestado', title: cap(m[1]), person: cap(m[2]), label: `Cosa prestada · ${cap(m[1])} → ${cap(m[2])}` }
 
-  // prometer a Ana el viernes · le dije a Ana que …
   m = text.match(/^(?:prometer|prometi|prometí|le dije)\s+(?:a\s+)?(.+)$/i)
   if (m) {
     const { date, rest } = takeDate(m[1], ctx.today)
@@ -176,11 +161,9 @@ export function entender(raw: string, ctx: Ctx): Entendido {
     return { kind: 'promesa', title: cap(person ? `${person}: ${what}`.replace(/: $/, '') : rest), person, date: date ?? undefined, label: `Promesa${person ? ` a ${person}` : ''}${date ? ` · ${date}` : ''}` }
   }
 
-  // idea: intro en Re
   m = text.match(/^idea:?\s+(.+)$/i)
   if (m && /tono|acorde|intro|coro|verso|melodia|riff|ritmo|cancion|re |mi |sol |la |do |fa |si /.test(norm(m[1]) + ' ')) return { kind: 'idea', title: cap(m[1]), area: 'music', label: 'Idea · Música' }
 
-  // ensayo vie 7pm → evento (necesita día u hora)
   const d = takeDate(text, ctx.today); const tm = takeTime(d.rest)
   if ((d.date || tm.min !== null) && !/^q\s*\d/.test(t)) {
     const title = tm.rest.replace(/\b(a|el|de la|de)\s*$/i, '').trim()
@@ -193,5 +176,4 @@ export function entender(raw: string, ctx: Ctx): Entendido {
 }
 
 export const EXPENSE_CATEGORIES = DEFAULT_EXPENSE_CATEGORIES
-/** Tipos entre los que se puede cambiar con un toque en el chip. */
 export const SWITCHABLE: Kind[] = ['gasto', 'ingreso', 'evento', 'comprar', 'promesa', 'bandeja']

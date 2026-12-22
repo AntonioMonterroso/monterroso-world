@@ -1,4 +1,3 @@
-/** Exportar tu agenda a un archivo .ics para verla en el calendario del teléfono (solo lectura, una foto de los próximos días). */
 export type IcsItem = { uid: string; title: string; date: string; startMin: number; endMin?: number | null; location?: string | null; notes?: string | null }
 
 const esc = (s: string) => s.replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\;')

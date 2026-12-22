@@ -12,7 +12,6 @@ const toForm = (r?: Recipe | null): Form => ({
   ingredients: r ? ingredientsText(r.ingredients) : '', steps: r ? r.steps.join('\n') : '', tips: r?.tips ?? '',
 })
 
-/** Hoja para crear o editar una receta. Un ingrediente por línea; la app reconoce solo cuál es de la despensa. */
 export default function RecipeEditor({ open, recipe, pantry, onClose, onSave, onDelete }: {
   open: boolean
   recipe?: Recipe | null

@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react'
 import Sheet from '../../components/Sheet'
 import { importSong, type Imported } from '../../lib/chordpro'
 
-/** Pegar una canción con acordes (ChordPro o acordes arriba de la letra): muestra lo que entendió y solo crea al confirmar. */
 export default function ImportSong({ open, onClose, onCreate }: { open: boolean; onClose: () => void; onCreate: (s: Imported) => Promise<void> }) {
   const [raw, setRaw] = useState('')
   const [title, setTitle] = useState('')

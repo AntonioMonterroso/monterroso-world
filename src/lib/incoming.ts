@@ -6,12 +6,9 @@ export type ClientState = 'paid' | 'pending' | 'late'
 export type ClientRow = {
   project: Project
   fee: number
-  /** Estado de la mensualidad del mes que se mira. */
   state: ClientState
   paidAt: string | null
-  /** Mensualidades de meses anteriores sin cobrar. */
   lateMonths: string[]
-  /** Todo lo que este cliente te debe hasta hoy (mensualidades atrasadas + la de este mes + instalación sin cobrar). */
   owed: number
   setupDue: number
 }
@@ -19,7 +16,6 @@ export type ClientRow = {
 const paidIn = (p: Project, payments: Payment[], period: string) =>
   payments.find((x) => x.project_id === p.id && x.kind === 'monthly' && x.period === period && x.paid_at)
 
-/** Clientes que te pagan mensualidad en `month`: quién ya pagó, quién falta y quién va atrasado. */
 export function monthlyClients(projects: Project[], payments: Payment[], month: string, today = new Date()): ClientRow[] {
   const now = currentMonth(today)
   return projects
@@ -37,7 +33,6 @@ export function monthlyClients(projects: Project[], payments: Payment[], month: 
 }
 
 export type IncomingTotals = { fixed: number; collected: number; pending: number; late: number; clients: number; paidClients: number }
-/** Resumen del mes: lo fijo que debería entrar, lo ya cobrado, lo que falta y lo que quedó de meses anteriores. */
 export function incomingTotals(rows: ClientRow[]): IncomingTotals {
   const fixed = r2(rows.reduce((s, r) => s + r.fee, 0))
   const collected = r2(rows.filter((r) => r.state === 'paid').reduce((s, r) => s + r.fee, 0))
@@ -46,7 +41,6 @@ export function incomingTotals(rows: ClientRow[]): IncomingTotals {
 }
 
 export type ForecastMonth = { month: string; fixed: number; clients: number }
-/** Lo que entraría cada mes si todos siguen pagando: mensualidades vigentes (las que terminan se caen solas). */
 export function forecast(projects: Project[], from: string, n: number): ForecastMonth[] {
   return Array.from({ length: n }, (_, i) => {
     const month = shiftMonth(from, i)

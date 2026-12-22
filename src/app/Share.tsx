@@ -21,7 +21,6 @@ async function copyText(text: string): Promise<boolean> {
   try { await navigator.clipboard.writeText(text); return true } catch { return false }
 }
 
-/** Una tarjeta digital: enlace, QR, compartir y contacto (vCard). */
 function CardSheet({ focus, onClose }: { focus: FocusKey | null; onClose: () => void }) {
   const [qr, setQr] = useState('')
   const [copied, setCopied] = useState(false)
@@ -60,7 +59,6 @@ function CardSheet({ focus, onClose }: { focus: FocusKey | null; onClose: () => 
   )
 }
 
-/** Compartir: todo lo que tienes publicado o con enlace, en un solo lugar, con la opción de revocar. */
 export default function Share() {
   const songShares = useTable<SongShare>('song_shares', { col: 'created_at', asc: false })
   const songs = useTable<Song>('songs', { col: 'title', asc: true })

@@ -8,10 +8,10 @@ import type { Tx } from '../../lib/finance'
 import { money } from '../../lib/projects'
 import { getSettings } from '../../lib/settings'
 import { supabase } from '../../lib/supabase'
+import Select from '../../components/Select'
 
 type Pick_ = BankRow & { on: boolean; dup: boolean; category: string }
 
-/** Importar el estado de cuenta (CSV): lees lo que entendió, quitas lo repetido y guardas solo lo que marques. */
 export default function BankImport({ open, onClose, accounts, existing, onDone }: { open: boolean; onClose: () => void; accounts: Account[]; existing: Tx[]; onDone: (msg: string) => void }) {
   const [text, setText] = useState('')
   const [acct, setAcct] = useState('')
@@ -56,7 +56,7 @@ export default function BankImport({ open, onClose, accounts, existing, onDone }
           </>
         ) : (
           <>
-            {accounts.length > 0 && <label className="grid gap-2 text-sm">¿De qué cuenta es?<select className="field" value={acct} onChange={(e) => setAcct(e.target.value)}>{accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}<option value="">Sin cuenta</option></select></label>}
+            {accounts.length > 0 && <label className="grid gap-2 text-sm">¿De qué cuenta es?<Select className="field" value={acct} onChange={(e) => setAcct(e.target.value)}>{accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}<option value="">Sin cuenta</option></Select></label>}
             <p className="text-sm">Encontré <strong>{rows.length}</strong> movimientos{(() => { const n = rows.filter((r) => r.dup).length; return n ? `; ${n} ${n === 1 ? 'parece repetido y no va marcado' : 'parecen repetidos y no van marcados'}` : '' })()}{skipped ? ` · ${skipped} filas sin fecha o monto se saltaron` : ''}.</p>
             <ul className="grid max-h-[45vh] gap-1 overflow-auto">
               {rows.map((r, i) => (

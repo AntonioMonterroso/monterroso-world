@@ -1,7 +1,6 @@
 import { dayNum, isoFromNum } from './recur'
 
 export type Kind = 'income' | 'expense'
-/** Clave de un área: 'web', 'music', 'personal' o una creada por ti. */
 export type Area = string
 export type Tx = { id: string; kind: Kind; amount: number; currency: string; category: string; area: Area; tx_date: string; note: string | null; account_id?: string | null }
 export type Budget = { id: string; category: string; limit_amount: number; currency: string }
@@ -11,7 +10,6 @@ export type Sub = { id: string; name: string; amount: number; currency: string; 
 export type Loan = { id: string; direction: 'lent' | 'borrowed'; person: string; amount: number; currency: string; loan_date: string; due_date: string | null; note: string | null; account_id?: string | null }
 export type LoanPayment = { id: string; loan_id: string; amount: number; paid_on: string; note: string | null; account_id?: string | null }
 
-/** Áreas y categorías con las que se siembra la primera vez; después son tuyas (ver taxonomy.ts). */
 export const DEFAULT_AREAS: { key: string; name: string; color: string }[] = [
   { key: 'web', name: 'Freelance web', color: 'var(--dev)' },
   { key: 'music', name: 'Música', color: 'var(--music)' },
@@ -26,7 +24,6 @@ export const inMonth = (iso: string, month: string) => iso.startsWith(month)
 
 export type MonthTotals = { income: number; expense: number; balance: number }
 
-/** Totales del mes por moneda. `extraIncome` permite sumar cobros de trabajos ya registrados en otro módulo. */
 export function monthTotals(txs: Tx[], month: string, extraIncome: { currency: string; amount: number; date: string }[] = []): Record<string, MonthTotals> {
   const out: Record<string, MonthTotals> = {}
   const t = (c: string) => (out[c] ??= { income: 0, expense: 0, balance: 0 })
@@ -58,7 +55,6 @@ export function budgetStatus(budgets: Budget[], txs: Tx[], month: string): Budge
   })
 }
 
-/** Siguiente fecha de cobro. Mensual conserva el día cuando se puede (31 → último día del mes). */
 export function addPeriod(iso: string, period: Period): string {
   if (period === 'weekly') return isoFromNum(dayNum(iso) + 7)
   const [y, m, d] = iso.split('-').map(Number)
@@ -68,13 +64,11 @@ export function addPeriod(iso: string, period: Period): string {
   return `${ty}-${String(tm).padStart(2, '0')}-${String(Math.min(d, last)).padStart(2, '0')}`
 }
 
-/** Costo mensual equivalente de una suscripción. */
 export const monthlyCost = (s: Pick<Sub, 'amount' | 'period'>) => r2(s.period === 'monthly' ? Number(s.amount) : s.period === 'yearly' ? Number(s.amount) / 12 : (Number(s.amount) * 52) / 12)
 
 export const loanPaid = (l: Loan, pays: LoanPayment[]) => r2(pays.filter((p) => p.loan_id === l.id).reduce((a, p) => a + Number(p.amount), 0))
 export const loanBalance = (l: Loan, pays: LoanPayment[]) => Math.max(0, r2(Number(l.amount) - loanPaid(l, pays)))
 
-/** Total pendiente por moneda: lo que te deben y lo que debes. */
 export function loanTotals(loans: Loan[], pays: LoanPayment[]): Record<string, { owedToMe: number; iOwe: number }> {
   const out: Record<string, { owedToMe: number; iOwe: number }> = {}
   for (const l of loans) {
@@ -85,7 +79,6 @@ export function loanTotals(loans: Loan[], pays: LoanPayment[]): Record<string, {
   return out
 }
 
-/** Ingresos y gastos de los últimos `n` meses terminando en `end` (YYYY-MM), para la gráfica. */
 export function lastMonths(txs: Tx[], end: string, n: number, currency: string, extra: { currency: string; amount: number; date: string }[] = []) {
   const [y, m] = end.split('-').map(Number)
   return Array.from({ length: n }, (_, i) => {

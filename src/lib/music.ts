@@ -52,7 +52,6 @@ export const parseDuration = (v: string): number | null => {
 
 const dayNum = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return Math.round(Date.UTC(y, m - 1, d) / 86_400_000) }
 
-/** Racha: días seguidos con práctica, contando desde hoy (o desde ayer si hoy aún no practicas). */
 export function streak(logs: { practiced_on: string }[], today: string): number {
   const days = new Set(logs.map((l) => dayNum(l.practiced_on)))
   let n = dayNum(today)
@@ -62,7 +61,6 @@ export function streak(logs: { practiced_on: string }[], today: string): number 
   return s
 }
 
-/** Práctica sin culpa: días practicados este mes y minutos por instrumento. */
 export function practiceMonth(logs: { practiced_on: string; minutes: number; instrument: string }[], today: string): { days: number; minutes: number; byInstrument: Record<string, number> } {
   const m = today.slice(0, 7)
   const mine = logs.filter((l) => l.practiced_on.startsWith(m))

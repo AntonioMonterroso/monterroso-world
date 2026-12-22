@@ -106,7 +106,6 @@ export default function Avatar({ prop = 'laptop', size = 220, hop = false }: { p
   const reduce = useReducedMotion()
   const ref = useRef<SVGSVGElement>(null)
 
-  // Los ojos y la cabeza siguen el puntero (con límites cortos)
   useEffect(() => {
     if (reduce) return
     const el = ref.current

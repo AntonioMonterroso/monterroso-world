@@ -19,7 +19,6 @@ const slicePath = (i: number, n: number) => {
   return `M${C} ${C} L${x0} ${y0} A${R} ${R} 0 ${s > 180 ? 1 : 0} 1 ${x1} ${y1} Z`
 }
 
-/** Zona Ocio: ruleta de decisiones para dejar de pensar en lo pequeño. */
 export default function Leisure() {
   const calm = useReducedMotion()
   const pr = usePriorities()

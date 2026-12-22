@@ -1,8 +1,7 @@
-// Notas de voz: se graban comprimidas (Opus cuando se puede), con tope de duración y tamaño.
 export const MAX_SECONDS = 180
 export const MAX_BYTES = 3 * 1024 * 1024
 export const BITRATE = 32_000
-export const SOFT_CAP_BYTES = 150 * 1024 * 1024 // tope orientativo para no llenar el plan gratuito
+export const SOFT_CAP_BYTES = 150 * 1024 * 1024
 
 export type VoiceNote = { id: string; song_id: string | null; title: string; duration_sec: number; size_bytes: number; mime: string; audio_path: string; created_at: string }
 
@@ -13,7 +12,6 @@ export function pickMime(): string | null {
   return ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'].find((m) => MediaRecorder.isTypeSupported(m)) ?? null
 }
 
-/** "audio/webm;codecs=opus" → "audio/webm". Algunos navegadores etiquetan el audio WebM como video/webm. */
 export function baseMime(m: string): string {
   const b = m.split(';')[0].trim().toLowerCase()
   const fixed = b === 'video/webm' ? 'audio/webm' : b === 'video/mp4' ? 'audio/mp4' : b
@@ -36,7 +34,6 @@ export const usageLevel = (bytes: number): 'ok' | 'warn' | 'full' => (bytes >= S
 export type Recording = { blob: Blob; seconds: number; mime: string }
 export type Recorder = { stop: () => Promise<Recording>; cancel: () => void }
 
-/** Empieza a grabar. `onTick` recibe los segundos; al llegar al tope se detiene sola y llama a `onLimit`. */
 export async function startRecording(onTick: (s: number) => void, onLimit: () => void): Promise<Recorder> {
   const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } })
   const mime = pickMime()

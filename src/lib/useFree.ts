@@ -5,7 +5,6 @@ import { freeToSpend, upcomingPayments } from './free'
 import { useTable } from './table'
 import { localISO } from './time'
 
-/** «Libre para gastar»: lo que hay en cuentas menos lo que pagarás en los próximos 30 días. */
 export function useFreeToSpend() {
   const bals = useBalances()
   const subs = useTable<Sub>('subscriptions', { col: 'next_due', asc: true })

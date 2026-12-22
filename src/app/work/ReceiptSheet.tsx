@@ -8,7 +8,6 @@ import { useTable } from '../../lib/table'
 const base = import.meta.env.BASE_URL
 const fmt = (iso: string) => new Date(iso.slice(0, 10) + 'T12:00:00').toLocaleDateString('es', { day: 'numeric', month: 'long', year: 'numeric' })
 
-/** Recibo de un pago recibido, listo para imprimir o guardar como PDF y mandarle al cliente. */
 export default function ReceiptSheet() {
   const { id = '' } = useParams()
   const db = useProjects()

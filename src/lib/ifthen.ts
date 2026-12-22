@@ -10,12 +10,11 @@ export const TRIGGERS: { id: TriggerKind; label: string }[] = [
   { id: 'open_night', label: 'Al terminar el día' },
 ]
 export const BLOCK_KINDS: Record<string, string> = { work: 'de trabajo', code: 'de código', rehearsal: 'de ensayo', church: 'de iglesia', study: 'de estudio', exercise: 'de ejercicio', rest: 'de descanso', meeting: 'de reunión', other: 'cualquiera' }
-const WINDOW = 90   // minutos que una regla de hora sigue visible
-const AFTER = 30    // minutos tras empezar o terminar un bloque
+const WINDOW = 90
+const AFTER = 30
 
 const fmt = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
 
-/** «Si … entonces …» en una sola frase. */
 export function describe(r: Pick<Rule, 'trigger_kind' | 'time_min' | 'block_kind'>): string {
   switch (r.trigger_kind) {
     case 'time': return `Si son las ${fmt(r.time_min ?? 0)}`
@@ -28,7 +27,6 @@ export function describe(r: Pick<Rule, 'trigger_kind' | 'time_min' | 'block_kind
 
 const matches = (r: Rule, b: BlockLite) => r.block_kind === 'other' || r.block_kind === b.kind
 
-/** Reglas que tocan ahora y todavía no hiciste hoy. */
 export function dueRules(rules: Rule[], ctx: { nowMin: number; hour: number; today: string; blocks: BlockLite[] }): { rule: Rule; why: string }[] {
   const out: { rule: Rule; why: string }[] = []
   for (const r of rules) {

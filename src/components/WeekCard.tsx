@@ -11,7 +11,6 @@ import type { PracticeLog } from '../lib/music'
 const seenKey = (to: string) => `mw_week_seen_${to}`
 const fmt = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('es', { day: 'numeric', month: 'short' })
 
-/** Tarjeta del domingo (y el lunes): cómo te fue la semana. Se cierra con la X y no vuelve hasta la otra semana. */
 export default function WeekCard({ payments, now }: { payments: Payment[]; now: Date }) {
   const range = weekRange(now)
   const [hidden, setHidden] = useState(() => { if (!range) return true; try { return localStorage.getItem(seenKey(range.to)) === '1' } catch { return false } })
@@ -20,7 +19,7 @@ export default function WeekCard({ payments, now }: { payments: Payment[]; now: 
   const prac = useTable<PracticeLog>('practice_logs', { col: 'practiced_on', asc: false })
   const s = useMemo(() => (range ? weekSummary(range, { payments, txs: txs.rows, habitLogs: logs.rows, practice: prac.rows }) : null), [range, payments, txs.rows, logs.rows, prac.rows])
   if (!range || !s || hidden || txs.loading) return null
-  const close = () => { setHidden(true); try { localStorage.setItem(seenKey(range.to), '1') } catch { /* sin almacenamiento */ } }
+  const close = () => { setHidden(true); try { localStorage.setItem(seenKey(range.to), '1') } catch { } }
   const rows: { k: string; v: string; to: string }[] = [
     { k: 'Cobraste', v: money(s.collected), to: '/app/dinero/entra' },
     { k: 'Gastaste', v: `${money(s.spent)}${s.topSpend ? ` · más en ${s.topSpend.category}` : ''}`, to: '/app/dinero/movimientos' },

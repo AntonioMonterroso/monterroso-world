@@ -68,9 +68,9 @@ describe('instalación y mensualidad', () => {
   it('resumen del mes: lo de este mes y el atraso de meses anteriores', () => {
     const today = new Date(2026, 9, 20)
     const t = summarizeMonth([rec()], [mpay('2026-08'), { ...pay('r', 300, true), kind: 'setup', paid_at: '2026-08-05' }], '2026-10', today).GTQ
-    expect(t.billed).toBe(500)       // solo la mensualidad de octubre
+    expect(t.billed).toBe(500)
     expect(t.received).toBe(0)
-    expect(t.pending).toBe(500 + 500) // octubre + septiembre atrasada
+    expect(t.pending).toBe(500 + 500)
     const agosto = summarizeMonth([rec()], [mpay('2026-08'), { ...pay('r', 300, true), kind: 'setup', paid_at: '2026-08-05' }], '2026-08', today).GTQ
     expect(agosto).toEqual({ billed: 800, received: 800, pending: 0 })
   })

@@ -3,11 +3,11 @@ import { useState } from 'react'
 import type { Kind } from '../../lib/finance'
 import type { useTaxonomy } from '../../lib/taxonomy'
 import { chip } from './shared'
+import Select from '../../components/Select'
 
 type Tax = ReturnType<typeof useTaxonomy>
 const NEW = '__nueva__'
 
-/** Categoría: elige de tu lista o crea una al momento (queda guardada para la próxima). */
 export function CategoryField({ kind, value, onChange, tax, label = 'Categoría' }: { kind: Kind; value: string; onChange: (v: string) => void; tax: Tax; label?: string }) {
   const list = tax.cats(kind)
   const known = list.some((c) => c.name === value)
@@ -29,18 +29,17 @@ export function CategoryField({ kind, value, onChange, tax, label = 'Categoría'
           <button type="button" className="btn btn-tint shrink-0" onClick={create} disabled={!draft.trim()}>Crear</button>
         </div>
       ) : (
-        <select id={`cat-${kind}`} className="field" value={known ? value : value ? '__otra__' : ''} onChange={(e) => { if (e.target.value === NEW) setAdding(true); else onChange(e.target.value) }}>
+        <Select id={`cat-${kind}`} className="field" value={known ? value : value ? '__otra__' : ''} onChange={(e) => { if (e.target.value === NEW) setAdding(true); else onChange(e.target.value) }}>
           {!known && value && <option value="__otra__">{value}</option>}
           {!value && <option value="">Elige una…</option>}
           {list.map((c) => <option key={c.id} value={c.name}>{c.name}</option>)}
           <option value={NEW}>＋ Nueva categoría…</option>
-        </select>
+        </Select>
       )}
     </div>
   )
 }
 
-/** Área: chips con tus áreas y una para crear otra al momento. */
 export function AreaField({ value, onChange, tax }: { value: string; onChange: (v: string) => void; tax: Tax }) {
   const [adding, setAdding] = useState(false)
   const [draft, setDraft] = useState('')

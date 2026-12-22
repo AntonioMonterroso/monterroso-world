@@ -5,7 +5,6 @@ import { clientName } from '../lib/clients'
 import { money, type Payment, type Project } from '../lib/projects'
 import { getSettings, patchSettings } from '../lib/settings'
 
-/** Ingresos del mes por cliente (para ver si dependes de uno solo) y tu meta de ingreso mensual. */
 export function byClient(projects: Project[], payments: Payment[], month: string): { name: string; total: number; pct: number }[] {
   const name = new Map(projects.map((p) => [p.id, clientName(p)]))
   const sums = new Map<string, number>()
