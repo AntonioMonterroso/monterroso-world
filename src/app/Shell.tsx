@@ -1,4 +1,4 @@
-import { Bell, CalendarDays, Loader2, LayoutGrid, Plus, Search, Settings, Sun, Wallet, Wifi, WifiOff } from 'lucide-react'
+import { Bell, Briefcase, CalendarDays, CircleUserRound, Loader2, Plus, Search, Settings, Sun, Wallet, Wifi, WifiOff } from 'lucide-react'
 import { useOffline } from '../lib/offline'
 import { Suspense, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
@@ -14,8 +14,23 @@ import { useTone } from '../lib/tone'
 import NotificationActions from './NotificationActions'
 import Palette from './Palette'
 
-const SEC_COLOR: Record<string, string> = { hoy: 'hoy', agenda: 'agenda', dinero: 'dinero', trabajo: 'estudio', musica: 'estudio', personal: 'yo', privado: 'yo' }
-const SHORTCUTS = ['hoy', 'agenda', 'dinero', 'trabajo', 'musica', 'personal']
+const TABS = [
+  { id: 'hoy', label: 'Hoy', to: '/app', icon: Sun },
+  { id: 'agenda', label: 'Agenda', to: '/app/planear', icon: CalendarDays },
+  { id: 'estudio', label: 'Estudio', to: '/app/estudio', icon: Briefcase },
+  { id: 'dinero', label: 'Dinero', to: '/app/dinero', icon: Wallet },
+  { id: 'yo', label: 'Yo', to: '/app/yo', icon: CircleUserRound },
+] as const
+type Tab = (typeof TABS)[number]['id']
+function tabOf(pathname: string, here: string): Tab {
+  const p = pathname.replace(/^.*?\/app(?=\/|$)/, '/app')
+  if (p.startsWith('/app/estudio')) return 'estudio'
+  if (p.startsWith('/app/yo') || p.startsWith('/app/ajustes')) return 'yo'
+  if (here === 'trabajo' || here === 'musica') return 'estudio'
+  if (here === 'personal' || here === 'privado') return 'yo'
+  if (here === 'agenda' || here === 'dinero') return here
+  return 'hoy'
+}
 const isTyping = (t: EventTarget | null) => { const el = t as HTMLElement | null; return Boolean(el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable)) }
 
 export default function Shell({ onLock, onSignOut }: { onLock: () => void; onSignOut: () => void }) {
@@ -29,6 +44,8 @@ export default function Shell({ onLock, onSignOut }: { onLock: () => void; onSig
   const nav = useNavigate()
   const { pathname } = useLocation()
   const here = sectionOf(pathname).section.id
+  const tab = tabOf(pathname, here)
+  const tabIdx = TABS.findIndex((t) => t.id === tab)
   const [now, setNow] = useState(() => new Date())
   useEffect(() => { const t = setInterval(() => setNow(new Date()), 60_000); return () => clearInterval(t) }, [])
   const { blocks } = useBlocks()
@@ -44,7 +61,7 @@ export default function Shell({ onLock, onSignOut }: { onLock: () => void; onSig
       if (e.metaKey || e.ctrlKey || e.altKey || isTyping(e.target) || document.querySelector('[role=dialog]')) return
       if (e.key.toLowerCase() === 'n') { e.preventDefault(); setNote(true); return }
       const i = Number(e.key)
-      if (i >= 1 && i <= SHORTCUTS.length) { const sec = sections.find((x) => x.id === SHORTCUTS[i - 1])!; nav(sec.to) }
+      if (i >= 1 && i <= TABS.length) nav(TABS[i - 1].to)
     }
     window.addEventListener('keydown', h)
     return () => window.removeEventListener('keydown', h)
@@ -59,26 +76,28 @@ export default function Shell({ onLock, onSignOut }: { onLock: () => void; onSig
   useEffect(() => { window.scrollTo(0, 0) }, [pathname])
   useEffect(() => {
     const el = document.documentElement
-    el.dataset.sec = SEC_COLOR[here] ?? 'hoy'
+    el.dataset.sec = tab
     const t = setTimeout(() => document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(el).getPropertyValue('--fondo').trim()), 760)
     return () => clearTimeout(t)
-  }, [here])
+  }, [tab])
 
   return (
     <div className="app min-h-dvh md:grid md:grid-cols-[250px_1fr]">
       <aside className="side sticky top-0 hidden h-dvh flex-col gap-1 overflow-y-auto p-4 md:flex" style={{ boxShadow: '1px 0 0 var(--sep)' }}>
         <div className="mb-3 flex items-center gap-2 px-2 text-lg font-semibold tracking-tight"><Globe size={28} /> Monterroso World</div>
         <nav aria-label="Secciones" className="grid gap-0.5">
-          {sections.filter((x) => x.id !== 'privado').map((sec, i) => (
-            <Link key={sec.id} to={sec.to} className="nav-link" aria-current={here === sec.id ? 'page' : undefined}>
-              <sec.icon size={18} aria-hidden /> {sec.label}
-              {sec.area && <span className="area-dot" aria-hidden style={{ background: `var(--${sec.area})` }} />}
+          {TABS.map((t, i) => (
+            <Link key={t.id} to={t.to} className="nav-link" title={`Ir a ${t.label}`} aria-current={tab === t.id ? 'page' : undefined}>
+              <t.icon size={18} aria-hidden /> {t.label}
               <kbd className="ml-auto text-xs" style={{ color: 'var(--ink-faint)' }}>{i + 1}</kbd>
             </Link>
           ))}
-          <div className="my-2 h-px" style={{ background: 'var(--sep)' }} />
-          {sections.filter((x) => x.id === 'privado').map((sec) => (
-            <Link key={sec.id} to={sec.to} className="nav-link" aria-current={here === sec.id ? 'page' : undefined}><sec.icon size={18} aria-hidden /> {sec.label}</Link>
+          <div className="side-label">Accesos</div>
+          {sections.filter((x) => ['trabajo', 'musica', 'personal', 'privado'].includes(x.id)).map((sec) => (
+            <Link key={sec.id} to={sec.to} className="nav-link" title={`Ir a ${sec.label}`} aria-current={here === sec.id ? 'page' : undefined}>
+              <sec.icon size={18} aria-hidden /> {sec.label}
+              {sec.area && <span className="area-dot" aria-hidden style={{ background: `var(--${sec.area})` }} />}
+            </Link>
           ))}
         </nav>
         <div className="mt-auto grid gap-1">
@@ -89,7 +108,7 @@ export default function Shell({ onLock, onSignOut }: { onLock: () => void; onSig
         </div>
       </aside>
 
-      <div className="min-w-0 pb-24 md:pb-0">
+      <div className="min-w-0 pb-36 md:pb-0">
         <header className="topbar safe-top-sticky sticky top-0 z-10 flex items-center justify-between px-4 pb-2 md:hidden">
           <span className="flex items-center gap-2 text-lg font-semibold tracking-tight"><Globe size={26} /> Monterroso World</span>
           <span className="flex">
@@ -100,17 +119,17 @@ export default function Shell({ onLock, onSignOut }: { onLock: () => void; onSig
         <main className="mx-auto max-w-4xl px-4 py-6 md:px-10 md:py-10"><div key={pathname.split('/').slice(0, 3).join('/')} className="page-in"><ErrorBoundary resetKey={pathname}><Suspense fallback={<div className="grid h-40 place-items-center" aria-busy><Loader2 className="animate-spin" aria-label="Cargando" /></div>}><Outlet /></Suspense></ErrorBoundary></div></main>
       </div>
 
-      <nav aria-label="Principal" className="tabbar fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 items-start md:hidden" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
-        <Link to="/app" className="tab-link" aria-current={here === 'hoy' && !pathname.startsWith('/app/areas') ? 'page' : undefined}><Sun size={20} aria-hidden /><span>Hoy</span></Link>
-        <Link to="/app/planear" className="tab-link" aria-current={here === 'agenda' ? 'page' : undefined}><CalendarDays size={20} aria-hidden /><span>Agenda</span></Link>
-        <button type="button" className="fab-mw" onClick={() => { setNoteText(''); setNote(true) }} aria-label="Anotar"><Plus size={28} aria-hidden /></button>
-        <Link to="/app/dinero" className="tab-link" aria-current={here === 'dinero' ? 'page' : undefined}><Wallet size={20} aria-hidden /><span>Dinero</span></Link>
-        <Link to="/app/areas" className="tab-link" aria-current={['trabajo', 'musica', 'personal', 'privado'].includes(here) || pathname.startsWith('/app/areas') ? 'page' : undefined}><LayoutGrid size={20} aria-hidden /><span>Áreas</span></Link>
+      <nav aria-label="Principal" className="tabbar-mw md:hidden">
+        <span className="tab-pill" aria-hidden style={{ transform: `translateX(${tabIdx * 100}%)` }} />
+        {TABS.map((t) => (
+          <Link key={t.id} to={t.to} className="tab-mw" title={`Ir a ${t.label}`} aria-current={tab === t.id ? 'page' : undefined}><t.icon size={21} aria-hidden /><span>{t.label}</span></Link>
+        ))}
       </nav>
+      <button type="button" className="fab-mw2 md:hidden" title="Anotar: gasto, cobro, tarea, idea, evento o hábito" aria-label="Anotar" onClick={() => { setNoteText(''); setNote(true) }}><Plus size={28} aria-hidden /></button>
 
       <Anotar open={note} initial={noteText} inboxId={noteInbox} onClose={() => { setNote(false); setNoteText(''); setNoteInbox(null) }} onSaved={setSaved} />
       {saved && (
-        <div role="status" className="fixed left-1/2 z-50 flex -translate-x-1/2 items-center gap-3 rounded-full py-1 pr-2 pl-5 text-sm" style={{ bottom: 'calc(6.5rem + env(safe-area-inset-bottom))', background: 'var(--tinta)', color: 'var(--fondo)' }}>
+        <div role="status" className="fixed left-1/2 z-50 flex -translate-x-1/2 items-center gap-3 rounded-full py-1 pr-2 pl-5 text-sm" style={{ bottom: 'calc(10.5rem + env(safe-area-inset-bottom))', background: 'var(--tinta)', color: 'var(--fondo)' }}>
           {saved.label}
           {saved.noUndo ? <span className="min-h-11 pr-3" aria-hidden /> : <button className="min-h-11 rounded-full px-3 font-semibold underline" onClick={() => { const u = saved.undo; setSaved(null); void u() }}>Deshacer</button>}
         </div>

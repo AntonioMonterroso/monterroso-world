@@ -73,7 +73,8 @@ export default function Palette({ open, onClose, onLock, onSignOut }: { open: bo
   const statics = useMemo<Item[]>(() => [
     ...sections.map((x) => ({ id: `c-${x.id}`, title: x.label, sub: x.blurb, type: 'Ir a', run: () => nav(x.to) })),
     ...sections.flatMap((x) => x.views.map((v) => ({ id: `m-${x.id}-${v.to}`, title: v.label, sub: x.label, type: 'Módulo', run: () => nav(v.to) }))),
-    { id: 'a-areas', title: 'Áreas', sub: 'Trabajo, Música y Personal', type: 'Ir a', run: () => nav('/app/areas') },
+    { id: 'a-estudio', title: 'Estudio', sub: 'Trabajo y Música', type: 'Ir a', run: () => nav('/app/estudio') },
+    { id: 'a-yo', title: 'Yo', sub: 'Personal, ejercicio, privado y ajustes', type: 'Ir a', run: () => nav('/app/yo') },
     { id: 'a-pendientes', title: 'Pendientes', sub: 'Lo que anotaste y lo que pide atención', type: 'Ir a', run: () => nav('/app/pendientes') },
     { id: 'a-ajustes', title: 'Ajustes', sub: 'Cuenta, PIN y avisos', type: 'Acción', run: () => nav('/app/ajustes') },
     { id: 'a-lock', title: 'Bloquear ahora', sub: 'Pedir PIN', type: 'Acción', run: onLock },

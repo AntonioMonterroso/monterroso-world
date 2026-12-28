@@ -71,7 +71,8 @@ const PricesEditor = lazy(() => import('./work/PricesEditor'))
 const Quotes = lazy(() => import('./work/Quotes'))
 const QuoteSheet = lazy(() => import('./work/QuoteSheet'))
 const Incoming = lazy(() => import('./money/Incoming'))
-const Areas = lazy(() => import('./Areas'))
+const Estudio = lazy(() => import('./Estudio'))
+const Yo = lazy(() => import('./Yo'))
 const ReceiptSheet = lazy(() => import('./work/ReceiptSheet'))
 const AppearancePage = lazy(() => import('./Appearance'))
 const AgendaDia = lazy(() => import('./plan/AgendaDia'))
@@ -156,8 +157,10 @@ function Gate() {
         </Route>
         <Route path="pulpito/predica/:id/presentar" element={<Presenter />} />
         <Route path="musica/cancion/:id/escenario" element={<Stage />} />
-        <Route path="areas" element={<Areas />} />
-        <Route path="mas" element={<Navigate to="/app/areas" replace />} />
+        <Route path="estudio" element={<Estudio />} />
+        <Route path="yo" element={<Yo />} />
+        <Route path="areas" element={<Navigate to="/app/estudio" replace />} />
+        <Route path="mas" element={<Navigate to="/app/yo" replace />} />
         <Route path="pendientes" element={<Notices />} />
         <Route element={<SectionLayout />}>
           <Route path="planear" element={<PlanLayout />}>
