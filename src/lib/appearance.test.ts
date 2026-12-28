@@ -4,7 +4,7 @@ import { clean, DEFAULT, PALETTES, surprise } from './appearance'
 describe('apariencia', () => {
   it('lee valores dañados como los de fábrica', () => {
     expect(clean(null)).toEqual(DEFAULT)
-    expect(clean({ mode: 'rojo', h: 999, s: -4, daily: 'si' })).toMatchObject({ mode: 'oscuro', h: 360, s: 0, daily: false })
+    expect(clean({ mode: 'rojo', h: 999, s: -4, daily: 'si' })).toMatchObject({ mode: 'claro', h: 360, s: 0, daily: false })
     expect(clean({ mode: 'claro', palette: 'Uva', h: 270, s: 80, daily: true })).toMatchObject({ mode: 'claro', palette: 'Uva', h: 270, daily: true })
   })
   it('Grafito es la primera paleta y hay siete', () => { expect(PALETTES[0].name).toBe('Grafito'); expect(PALETTES).toHaveLength(7) })

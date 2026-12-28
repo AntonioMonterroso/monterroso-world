@@ -8,7 +8,7 @@ export const PALETTES: { name: string; h: number; s: number }[] = [
   { name: 'Ámbar', h: 38, s: 100 }, { name: 'Rosa', h: 335, s: 90 }, { name: 'Coral', h: 12, s: 100 },
 ]
 const NAMES = ['Mango', 'Lago', 'Selva', 'Jacaranda', 'Volcán', 'Brisa', 'Cacao', 'Cielo', 'Pitaya', 'Menta']
-export const DEFAULT: Appearance = { mode: 'oscuro', palette: 'Grafito', h: 0, s: 0, daily: false }
+export const DEFAULT: Appearance = { mode: 'claro', palette: 'Grafito', h: 0, s: 0, daily: false }
 const KEY = 'mw_appearance'
 
 export function clean(raw: unknown): Appearance {
@@ -25,7 +25,6 @@ export function surprise(seed: number): Pick<Appearance, 'palette' | 'h' | 's' |
   const r = (n: number) => { const x = Math.sin(seed * 9301 + n * 49297) * 233280; return x - Math.floor(x) }
   return { palette: `${NAMES[Math.floor(r(1) * NAMES.length)]} (sorpresa)`, h: Math.floor(r(2) * 360), s: 60 + Math.floor(r(3) * 40), mode: r(4) < 0.5 ? 'claro' : 'oscuro' }
 }
-const dayNum = (iso: string) => Math.floor(new Date(iso + 'T12:00:00').getTime() / 86_400_000)
 
 export const isLight = (a: Appearance) => a.mode === 'claro' || (a.mode === 'auto' && typeof matchMedia !== 'undefined' && matchMedia('(prefers-color-scheme: light)').matches)
 
@@ -33,7 +32,8 @@ export function apply(a: Appearance) {
   const el = document.documentElement
   const light = isLight(a)
   el.dataset.theme = light ? 'claro' : 'oscuro'
-  el.classList.toggle('pal', a.palette !== 'Grafito')
+  el.classList.remove('pal')
+  if (!el.dataset.sec) el.dataset.sec = 'hoy'
   el.style.setProperty('--h', String(a.h)); el.style.setProperty('--s', `${a.s}%`)
   el.style.colorScheme = light ? 'light' : 'dark'
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(el).getPropertyValue('--fondo').trim() || (light ? '#f5f5f7' : '#0d0d0f'))
@@ -45,13 +45,11 @@ export function saveAppearance(a: Appearance) {
   apply(a)
   void patchSettings({ appearance: a } as never)
 }
-export async function bootAppearance(today: string) {
+export async function bootAppearance(_today?: string) {
   apply(readLocal())
   const s = await getSettings().catch(() => ({}))
   let a = (s as { appearance?: unknown }).appearance ? clean((s as { appearance?: unknown }).appearance) : readLocal()
-  if (a.daily && a.day !== today) a = { ...a, ...surprise(dayNum(today)), day: today }
   try { localStorage.setItem(KEY, JSON.stringify(a)) } catch { }
   apply(a)
-  if (a.daily) void patchSettings({ appearance: a } as never)
   if (typeof matchMedia !== 'undefined') matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => { if (readLocal().mode === 'auto') apply(readLocal()) })
 }

@@ -1,9 +1,16 @@
-import { ChevronLeft, Shuffle } from 'lucide-react'
+import { ChevronLeft } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { PageHeader, Switch } from '../components/ui'
-import { PALETTES, readLocal, saveAppearance, surprise, type Appearance, type Mode } from '../lib/appearance'
-import { localISO } from '../lib/time'
+import { PageHeader } from '../components/ui'
+import { readLocal, saveAppearance, type Appearance, type Mode } from '../lib/appearance'
+
+const SECS = [
+  { name: 'Hoy', color: 'Arcilla', why: 'Cálido, como empezar el día', c: ['#C2684A', '#E2A68B', '#F0D2C2'] },
+  { name: 'Agenda', color: 'Niebla', why: 'Azul de cielo: tus horas', c: ['#557A98', '#9AB5CB', '#D2E0EB'] },
+  { name: 'Trabajo y Música', color: 'Arena', why: 'Papel y taller: tus proyectos', c: ['#86745F', '#BDAE9E', '#E2D8CC'] },
+  { name: 'Dinero', color: 'Salvia', why: 'Verde que crece: tu ahorro', c: ['#4A8478', '#8DBBB0', '#CBE2DB'] },
+  { name: 'Personal y Privado', color: 'Ciruela', why: 'Tranquilo y personal: cuerpo y hábitos', c: ['#8C6A8A', '#C0A3BD', '#E6D7E3'] },
+]
 
 const MODES: { id: Mode; label: string }[] = [{ id: 'claro', label: 'Claro' }, { id: 'oscuro', label: 'Oscuro' }, { id: 'auto', label: 'Automático' }]
 
@@ -11,12 +18,11 @@ export default function AppearancePage() {
   const [a, setA] = useState<Appearance>(() => readLocal())
   useEffect(() => { setA(readLocal()) }, [])
   const set = (patch: Partial<Appearance>) => { const next = { ...a, ...patch }; setA(next); saveAppearance(next) }
-  const swatch = (h: number, s: number, name: string) => name === 'Grafito' ? '#f5f5f7' : `hsl(${h} ${s}% 66%)`
 
   return (
     <div>
       <Link to="/app/ajustes" className="mb-3 inline-flex min-h-11 items-center gap-1 text-sm" style={{ color: 'var(--ink-soft)' }}><ChevronLeft size={16} aria-hidden /> Ajustes</Link>
-      <PageHeader eyebrow="Ajustes" title="Apariencia" sub="Elige cómo se ve. Los colores de Trabajo, Música y Personal nunca cambian, para ubicarte de un vistazo." />
+      <PageHeader eyebrow="Ajustes" title="Apariencia" sub="Cada sección tiene su propio color y cambia suave al pasar de una a otra. Aquí eliges si lo ves claro u oscuro." />
 
       <section aria-label="Vista previa" className="mt-2 grid gap-2 rounded-[28px] p-3" style={{ background: 'var(--fondo)', boxShadow: 'inset 0 0 0 2px var(--borde)' }}>
         <div className="grid gap-2 rounded-[22px] p-3" style={{ background: 'var(--marca-suave)' }}>
@@ -29,23 +35,18 @@ export default function AppearancePage() {
 
       <p className="etq mt-6">Modo</p>
       <div role="group" aria-label="Modo" className="mt-2 flex gap-1 rounded-full p-1" style={{ background: 'var(--superficie-2)' }}>
-        {MODES.map((m) => <button key={m.id} type="button" aria-pressed={a.mode === m.id} onClick={() => set({ mode: m.id })} className="min-h-11 flex-1 rounded-full text-sm font-semibold" style={{ background: a.mode === m.id ? 'var(--superficie)' : 'transparent', color: a.mode === m.id ? 'var(--tinta)' : 'var(--tinta-suave)', boxShadow: a.mode === m.id ? 'var(--sombra-1)' : undefined }}>{m.label}</button>)}
+        {MODES.map((m) => <button key={m.id} type="button" title={`Ver la app en modo ${m.label.toLowerCase()}`} aria-pressed={a.mode === m.id} onClick={() => set({ mode: m.id })} className="min-h-11 flex-1 rounded-full text-sm font-semibold" style={{ background: a.mode === m.id ? 'var(--superficie)' : 'transparent', color: a.mode === m.id ? 'var(--tinta)' : 'var(--tinta-suave)', boxShadow: a.mode === m.id ? 'var(--sombra-1)' : undefined }}>{m.label}</button>)}
       </div>
 
-      <p className="etq mt-6">Paleta · {a.palette}</p>
-      <div role="group" aria-label="Paleta" className="mt-2 flex flex-wrap gap-3">
-        {PALETTES.map((p) => (
-          <button key={p.name} type="button" aria-pressed={a.palette === p.name} aria-label={p.name} onClick={() => set({ palette: p.name, h: p.h, s: p.s, daily: false })} className="grid justify-items-center gap-1 text-xs" style={{ fontWeight: a.palette === p.name ? 700 : 400 }}>
-            <span className="size-11 rounded-full" style={{ background: swatch(p.h, p.s, p.name), boxShadow: a.palette === p.name ? '0 0 0 3px var(--fondo), 0 0 0 5px var(--tinta)' : 'inset 0 0 0 1px var(--borde)' }} />{p.name}
-          </button>
+      <p className="etq mt-6">Un color para cada sección</p>
+      <ul className="group-list mt-2">
+        {SECS.map((x) => (
+          <li key={x.name} className="row"><div className="row-hit">
+            <span className="flex shrink-0" aria-hidden>{x.c.map((c, i) => <span key={c} className="size-5 rounded-full" style={{ background: c, marginLeft: i ? -6 : 0, boxShadow: '0 0 0 2px var(--superficie)' }} />)}</span>
+            <span className="min-w-0"><span className="block text-[15px] font-semibold">{x.name} · {x.color}</span><span className="block text-xs" style={{ color: 'var(--tinta-suave)' }}>{x.why}</span></span>
+          </div></li>
         ))}
-      </div>
-
-      <button type="button" className="btn btn-primary mt-6 w-full !min-h-14" onClick={() => set({ ...surprise(Math.random() * 100000), daily: false })}><Shuffle size={18} aria-hidden /> Sorpréndeme</button>
-      <div className="mt-3 flex items-center justify-between rounded-2xl p-3" style={{ background: 'var(--superficie)' }}>
-        <span className="text-sm font-semibold">Una paleta nueva cada día</span>
-        <Switch checked={a.daily} label="Una paleta nueva cada día" onChange={(v) => set(v ? { daily: true, day: localISO(), ...surprise(Math.floor(Date.now() / 86_400_000)) } : { daily: false })} />
-      </div>
+      </ul>
     </div>
   )
 }

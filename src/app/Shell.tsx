@@ -14,6 +14,7 @@ import { useTone } from '../lib/tone'
 import NotificationActions from './NotificationActions'
 import Palette from './Palette'
 
+const SEC_COLOR: Record<string, string> = { hoy: 'hoy', agenda: 'agenda', dinero: 'dinero', trabajo: 'estudio', musica: 'estudio', personal: 'yo', privado: 'yo' }
 const SHORTCUTS = ['hoy', 'agenda', 'dinero', 'trabajo', 'musica', 'personal']
 const isTyping = (t: EventTarget | null) => { const el = t as HTMLElement | null; return Boolean(el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable)) }
 
@@ -56,6 +57,12 @@ export default function Shell({ onLock, onSignOut }: { onLock: () => void; onSig
   }, [])
 
   useEffect(() => { window.scrollTo(0, 0) }, [pathname])
+  useEffect(() => {
+    const el = document.documentElement
+    el.dataset.sec = SEC_COLOR[here] ?? 'hoy'
+    const t = setTimeout(() => document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(el).getPropertyValue('--fondo').trim()), 760)
+    return () => clearTimeout(t)
+  }, [here])
 
   return (
     <div className="app min-h-dvh md:grid md:grid-cols-[250px_1fr]">
