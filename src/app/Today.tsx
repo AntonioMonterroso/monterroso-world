@@ -8,6 +8,8 @@ import OverwhelmSheet from '../components/OverwhelmSheet'
 import { ResumeHint } from '../components/Resume'
 import Cobrado from '../components/Cobrado'
 import WeekCard from '../components/WeekCard'
+import DayRings from '../components/DayRings'
+import DayPath from '../components/DayPath'
 import { useProgress } from '../lib/progress'
 import { dueRules, type Rule } from '../lib/ifthen'
 import { daysUntil, stateOf, type Renewal } from '../lib/renewals'
@@ -214,6 +216,18 @@ export default function Today() {
     if (!draft.trim() || pr.tasks.length >= 3) return
     pr.add(draft.trim()); setDraft('')
   }
+  const dayPct = (m - firstStart) / Math.max(60, lastEnd - firstStart)
+  const rings = [
+    { label: 'Tus 3', value: pr.tasks.length ? `${doneP} de ${pr.tasks.length}` : 'Sin elegir', pct: pr.tasks.length ? doneP / pr.tasks.length : 0, color: 'var(--sec-1)' },
+    { label: 'Hábitos', value: activeHabits.length ? `${doneH} de ${activeHabits.length}` : 'Sin hábitos', pct: activeHabits.length ? doneH / activeHabits.length : 0, color: 'var(--sec-2)' },
+    { label: 'Día avanzado', value: `${Math.round(Math.max(0, Math.min(1, dayPct)) * 100)}%`, pct: dayPct, color: 'var(--marca)' },
+  ]
+  const pathStops: { key: string; start: number; end?: number; title: string; done?: boolean }[] = [
+    ...todays.map((b) => ({ key: `b-${b.id}`, start: b.start_min, end: b.end_min, title: b.title })),
+    ...agenda.map((o) => ({ key: `e-${o.event.id}`, start: o.event.start_min, title: o.event.title, done: o.state.done })),
+  ]
+  const pathFrom = Math.min(firstStart, ...pathStops.map((x) => x.start), m)
+  const pathTo = Math.max(lastEnd, ...pathStops.map((x) => x.end ?? x.start + 30))
   const status = pr.tasks.length ? `${doneP} de ${pr.tasks.length} hechas` : 'Aún no eliges tus 3'
 
   return (
@@ -229,6 +243,8 @@ export default function Today() {
           <button type="button" className="chip-btn" onClick={() => setOverwhelm(true)}><HeartHandshake size={16} aria-hidden /> Me abruma</button>
         </div>
       </header>
+
+      {!softOn && <DayRings rings={rings} />}
 
       {error && <p role="alert" className="rounded-xl px-3 py-2 text-sm" style={{ background: 'var(--aviso-suave)', color: 'var(--aviso-texto)' }}>{error}</p>}
 
@@ -289,7 +305,7 @@ export default function Today() {
             return (
               <li key={t.id} className="fila-hoy">
                 <button type="button" className="flex min-h-12 flex-1 items-center gap-3 text-left" onClick={() => pr.toggle(t.id)} aria-pressed={t.done} aria-label={`${t.title}: ${t.done ? 'hecha' : 'pendiente'}`}>
-                  <Chk on={t.done} tone="var(--personal)" /><span className="min-w-0"><span className={`block ${t.done ? 'line-through opacity-60' : ''}`}>{t.title}</span>{plan && !t.done && <span className="block text-xs" style={{ color: 'var(--ink-soft)' }}>Buen rato: {fmtMin(plan.start)} · {plan.min} min</span>}</span>
+                  <Chk on={t.done} tone="var(--marca)" /><span className="min-w-0"><span className={`block ${t.done ? 'line-through opacity-60' : ''}`}>{t.title}</span>{plan && !t.done && <span className="block text-xs" style={{ color: 'var(--ink-soft)' }}>Buen rato: {fmtMin(plan.start)} · {plan.min} min</span>}</span>
                 </button>
                 <button className="grid size-11 place-items-center rounded-full" aria-label={`Borrar prioridad: ${t.title}`} onClick={() => { pr.remove(t.id); setUndo({ label: 'Prioridad borrada', restore: () => pr.add(t.title) }) }}><Trash2 size={15} aria-hidden /></button>
               </li>
@@ -312,9 +328,10 @@ export default function Today() {
       <div className="hoy-col">
       <WeekCard payments={work.payments} now={now} />
 
-      {mode === 'dia' && (upcoming.length > 0 || setlistToday) && (
+      {mode === 'dia' && (upcoming.length > 0 || setlistToday || pathStops.length > 0) && (
         <section aria-labelledby="sigue-t" className="bloque">
-          <div className="bloque-head"><h3 id="sigue-t">Lo que sigue</h3><Link to="/app/planear/agenda" className="underline">Agenda</Link></div>
+          <div className="bloque-head"><h3 id="sigue-t">Camino del día</h3><Link to="/app/planear/dia" className="underline" title="Ver el día completo en la agenda">Agenda</Link></div>
+          <DayPath from={pathFrom} to={pathTo} now={m} stops={pathStops} />
           <ul>
             {setlistToday && <li className="fila-hoy"><span className="w-14 shrink-0 text-sm font-semibold" style={{ color: 'var(--musica-texto)' }}>Hoy</span><span className="min-w-0 flex-1"><span className="block truncate">Setlist: {setlistToday.title}</span><span className="block text-xs" style={{ color: 'var(--ink-soft)' }}>{setlistToday.song_ids.length} canciones</span></span><Link to="/app/musica/setlists" className="btn btn-sec btn-chico">Tocar</Link></li>}
             {upcoming.map((u) => (
@@ -338,13 +355,13 @@ export default function Today() {
               const done = hlogs.rows.some((l) => l.habit_id === h.id && l.day === todayISO)
               return (
                 <button key={h.id} type="button" className="habito" aria-pressed={done} onClick={() => void toggleHabit(h)} title={`${weekDone(h.id, hlogs.rows, todayISO)}/${h.target_per_week} esta semana`}>
-                  <Chk on={done} tone="var(--personal)" /><span>{h.name}{(hx.all[h.id]?.perDay ?? 1) > 1 && !done && <span style={{ color: 'var(--ink-soft)' }}> {hx.all[h.id]?.tally?.[todayISO] ?? 0}/{hx.all[h.id]!.perDay}</span>}</span>
+                  <Chk on={done} tone="var(--marca)" /><span>{h.name}{(hx.all[h.id]?.perDay ?? 1) > 1 && !done && <span style={{ color: 'var(--ink-soft)' }}> {hx.all[h.id]?.tally?.[todayISO] ?? 0}/{hx.all[h.id]!.perDay}</span>}</span>
                 </button>
               )
             })}
           </div>
           {!softOn && dueNow.map(({ rule, why }) => (
-            <button key={rule.id} type="button" className="fila-hoy w-full text-left" onClick={() => void rulesDb.update(rule.id, { last_done: todayISO })}><Chk on={false} tone="var(--personal)" /><span className="min-w-0"><span className="block">{rule.action}</span><span className="block text-xs" style={{ color: 'var(--ink-soft)' }}>{why}</span></span></button>
+            <button key={rule.id} type="button" className="fila-hoy w-full text-left" onClick={() => void rulesDb.update(rule.id, { last_done: todayISO })}><Chk on={false} tone="var(--marca)" /><span className="min-w-0"><span className="block">{rule.action}</span><span className="block text-xs" style={{ color: 'var(--ink-soft)' }}>{why}</span></span></button>
           ))}
         </section>
       )}
