@@ -1,9 +1,9 @@
 import { Loader2, Plus } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { budgetStatus, incomeByArea, lastMonths, loanTotals, monthTotals, spendByCategory, type Budget, type Loan, type LoanPayment, type Sub, type Tx } from '../../lib/finance'
+import { Link } from 'react-router-dom'
+import { budgetStatus, incomeByArea, lastMonths, loanTotals, monthTotals, spendByCategory, type Budget, type Goal, type Loan, type LoanPayment, type Sub, type Tx } from '../../lib/finance'
 import { currentMonth, money, monthLabel, summarizeMonth, useProjects } from '../../lib/projects'
-import { Group, MonthStepper, PageHeader, Row, Segmented, Stat } from '../../components/ui'
+import { MonthStepper, Segmented } from '../../components/ui'
 import { dayNum } from '../../lib/recur'
 import { useTable } from '../../lib/table'
 import { localISO } from '../../lib/time'
@@ -14,7 +14,7 @@ import Sheet from '../../components/Sheet'
 import IncomeInsights from '../../components/IncomeInsights'
 import { incomingTotals, monthlyClients } from '../../lib/incoming'
 import { useTaxonomy } from '../../lib/taxonomy'
-import { Empty, ErrorBar } from './shared'
+import { ErrorBar } from './shared'
 
 function Chart({ data, currency }: { data: { month: string; income: number; expense: number }[]; currency: string }) {
   const max = Math.max(1, ...data.flatMap((d) => [d.income, d.expense]))
@@ -28,7 +28,7 @@ function Chart({ data, currency }: { data: { month: string; income: number; expe
         return (
           <g key={d.month}>
             <rect x={x - bw - 1} y={H - hi} width={bw} height={Math.max(hi, 1)} rx="3" fill="var(--pos)" opacity={d.income ? 1 : 0.25} />
-            <rect x={x + 1} y={H - he} width={bw} height={Math.max(he, 1)} rx="3" fill="var(--personal)" opacity={d.expense ? 1 : 0.25} />
+            <rect x={x + 1} y={H - he} width={bw} height={Math.max(he, 1)} rx="3" fill="var(--tinta-suave)" opacity={d.expense ? 1 : 0.25} />
             <text x={x} y={H + 16} textAnchor="middle" fontSize="10" fill="var(--ink-faint)">{new Date(d.month + '-01T12:00:00').toLocaleDateString('es', { month: 'short' })}</text>
           </g>
         )
@@ -46,11 +46,13 @@ export default function Overview() {
   const work = useProjects()
   const [month, setMonth] = useState(currentMonth())
   const [pick, setPick] = useState('')
+  const [vista, setVista] = useState<'personal' | 'negocio'>(() => (localStorage.getItem('mw_dinero_vista') === 'negocio' ? 'negocio' : 'personal'))
+  useEffect(() => { localStorage.setItem('mw_dinero_vista', vista) }, [vista])
+  const goals = useTable<Goal>('savings_goals', { col: 'created_at', asc: true })
   const moves = useTable<{ id: string; amount: number; tx_date: string }>('fin_goal_moves', { col: 'tx_date', asc: false })
   const [closes, setCloses] = useState<Record<string, Close>>({})
   const [closing, setClosing] = useState(false)
   useEffect(() => { void loadCloses().then(setCloses) }, [])
-  const nav = useNavigate()
   const tax = useTaxonomy()
   const bals = useBalances()
   const money_ = bals.totals
@@ -70,7 +72,6 @@ export default function Overview() {
   const byArea = useMemo(() => incomeByArea(txs.rows, month, cur, extra), [txs.rows, month, cur, extra])
   const cats = useMemo(() => spendByCategory(txs.rows, month, cur).slice(0, 5), [txs.rows, month, cur])
   const alerts = useMemo(() => budgetStatus(budgets.rows, txs.rows, month).filter((b) => b.state !== 'ok'), [budgets.rows, txs.rows, month])
-  const due = useMemo(() => subs.rows.filter((s) => s.active && dayNum(s.next_due) - dayNum(today) <= 14).slice(0, 4), [subs.rows, today])
   const lt = useMemo(() => loanTotals(loans.rows, pays.rows), [loans.rows, pays.rows])
   const areaRows = useMemo(() => [...tax.areas.map((a) => ({ key: a.key, name: a.name, color: a.color })), ...Object.keys(byArea).filter((k) => !tax.areas.some((a) => a.key === k) && byArea[k] > 0).map((k) => tax.areaMeta(k))], [tax, byArea])
   const areaMax = Math.max(1, ...Object.values(byArea))
@@ -86,104 +87,152 @@ export default function Overview() {
   const loading = txs.loading || work.loading
   const empty = currencies.length === 0
 
+  const muted = { color: 'var(--tinta-suave)' }
+  const fmtDay = (iso: string) => new Date(iso + 'T12:00:00').toLocaleDateString('es', { day: 'numeric', month: 'short' }).replace(/\./g, '')
+  const goalRows = goals.rows.filter((g) => Number(g.target) > 0)
+  const catMax = Math.max(1, ...cats.map((c) => c.total))
+  const cuadros = monthlyClients(work.projects, work.payments, month)
+  const cierre = (
+    <button type="button" className="w-card flex w-full items-center justify-between gap-3 text-left" onClick={() => setClosing(true)} title={closed ? `Ver el cierre de ${monthLabel(month)}` : `Cerrar ${monthLabel(month)}`}>
+      <span className="min-w-0"><span className="w-titulo block">Cierre del mes</span><span className="mt-1 block text-sm" style={muted}>{closed ? `${monthLabel(month)} cerrado · te sobró ${money(closed.left)}` : `Guarda cómo terminó ${monthLabel(month)}`}</span></span>
+      <span className="w-mini">{closed ? 'Ver' : 'Cerrar'}</span>
+    </button>
+  )
+
   return (
     <div>
-      <PageHeader eyebrow="Dinero" title="Resumen" action={<Link to="/app/dinero/movimientos" className="btn btn-primary"><Plus size={18} aria-hidden /> Nuevo</Link>} />
-      <MonthStepper month={month} onChange={setMonth} />
+      <header className="mb-3 flex items-end justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="font-display text-4xl">Dinero</h1>
+          <p className="mt-1 text-sm" style={muted}>{vista === 'personal' ? 'Lo tuyo: cuentas, gastos y ahorro.' : 'Lo que entra por clientes y música.'}</p>
+        </div>
+        <Link to="/app/dinero/movimientos" className="btn btn-primary flex-none" title="Registrar un ingreso o un gasto"><Plus size={18} aria-hidden /> Nuevo</Link>
+      </header>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="w-seg" role="tablist" aria-label="Vista de Dinero">
+          {(['personal', 'negocio'] as const).map((v) => <button key={v} type="button" role="tab" aria-selected={vista === v} onClick={() => setVista(v)} title={v === 'personal' ? 'Ver tu dinero personal' : 'Ver el dinero de tu negocio'}>{v === 'personal' ? 'Personal' : 'Negocio'}</button>)}
+        </div>
+        <MonthStepper month={month} onChange={setMonth} />
+      </div>
 
       <ErrorBar msg={txs.error || work.error || budgets.error || subs.error || loans.error} />
+      {currencies.length > 1 && <Segmented label="Moneda" value={cur} onChange={setPick} options={currencies.map((c) => ({ id: c, label: c }))} />}
 
-      {loading ? <div className="grid h-48 place-items-center"><Loader2 className="animate-spin" aria-label="Cargando" /></div> : (
-        <div>
-          {bals.accounts.rows.some((a) => !a.archived) && (
-            <>
-              <section className="mb-5 rounded-[var(--r-card)] p-5" style={{ background: 'var(--surface)', boxShadow: 'inset 0 0 0 1px var(--sep)' }} aria-label="Libre para gastar">
-                <p className="stat-label">Libre para gastar</p>
-                <p className="mt-1 font-display text-4xl" style={{ color: free.free < 0 ? 'var(--aviso)' : 'var(--pos)', fontVariantNumeric: 'tabular-nums' }}>{money(free.free)}</p>
-                <p className="mt-2 text-sm" style={{ color: 'var(--ink-soft)' }}>
-                  Tienes {money(money_.available)} en tus cuentas{free.committed > 0 ? <> y en los próximos 30 días vas a pagar {money(free.committed)}</> : null}. {bals.inGoals > 0 ? <>Tu ahorro ({money(bals.inGoals)}) ya está aparte.</> : null}
-                </p>
-                <details className="mt-3">
-                  <summary className="min-h-11 cursor-pointer text-sm font-semibold">Ver la resta, línea por línea</summary>
-                  <ul className="mt-1 grid gap-1 text-sm">
-                    <li className="flex justify-between"><span>En tus cuentas</span><span>{money(money_.available)}</span></li>
-                    {soon.map((u, i) => <li key={`${u.name}-${i}`} className="flex justify-between" style={{ color: 'var(--ink-soft)' }}><span>− {u.name} · {new Date(u.date + 'T12:00:00').toLocaleDateString('es', { day: 'numeric', month: 'short' })}</span><span>{money(u.amount)}</span></li>)}
-                    {soon.length === 0 && <li style={{ color: 'var(--ink-soft)' }}>Nada por pagar en los próximos 30 días.</li>}
-                    <li className="flex justify-between border-t pt-1 font-semibold" style={{ borderColor: 'var(--borde)' }}><span>Libre para gastar</span><span>{money(free.free)}</span></li>
-                  </ul>
-                </details>
-              </section>
-              <Link to="/app/dinero/cuentas" className="mb-5 block" aria-label="Ver mis cuentas">
-                <div className="stats">
-                  <Stat label="En cuentas" value={money(money_.available)} tone={money_.available < 0 ? 'neg' : undefined} />
-                  <Stat label="En efectivo" value={money(money_.cash)} />
-                  <Stat label="En bancos" value={money(money_.banks + money_.wallets)} />
-                </div>
-              </Link>
-            </>
-          )}
-          {currencies.length > 1 && <Segmented label="Moneda" value={cur} onChange={setPick} options={currencies.map((c) => ({ id: c, label: c }))} />}
-
-          {inc.clients > 0 && (
-            <Group title="Mensualidades de clientes" aside={<Link to="/app/dinero/entra" className="underline">Ver clientes</Link>}>
-              <Row tone="var(--pos)" title={`Cobrado ${money(inc.collected)} de ${money(inc.fixed)}`} sub={`${inc.paidClients} de ${inc.clients} clientes ya pagaron${inc.pending > 0 ? ` · faltan ${money(inc.pending)}` : ' · todo cobrado'}`} to="/app/dinero/entra" />
-            </Group>
-          )}
-
-          {empty ? <Empty title="Sin movimientos este mes" text="Registra un ingreso o un gasto y aquí verás el balance, las áreas y la tendencia." action="Registrar uno" onAction={() => nav('/app/dinero/movimientos')} /> : (
-            <div className="stats mt-5">
-              <Stat label="Ingresos" value={money(t.income, cur)} tone="pos" />
-              <Stat label="Gastos" value={money(t.expense, cur)} />
-              <Stat label="Me sobró este mes" value={money(t.balance, cur)} tone={t.balance < 0 ? 'neg' : undefined} />
-            </div>
-          )}
-
-          {!empty && (
-            <section className="group-sec" aria-labelledby="tend">
-              <div className="group-head"><h3 id="tend">Últimos 6 meses</h3><span><span style={{ color: 'var(--pos)' }}>●</span> Ingresos &nbsp;<span style={{ color: 'var(--personal)' }}>●</span> Gastos</span></div>
-              <div className="rounded-[var(--r-card)] p-4" style={{ background: 'var(--surface)', boxShadow: 'inset 0 0 0 1px var(--sep)' }}><Chart data={series} currency={cur} /></div>
+      {loading ? <div className="grid h-48 place-items-center"><Loader2 className="animate-spin" aria-label="Cargando" /></div> : vista === 'personal' ? (
+        <div className="hoy-w">
+          <div className="hoy-w-col">
+            <section className="w-card" aria-labelledby="libre-t" data-o="1">
+              <p id="libre-t" className="w-eyebrow">Libre para gastar</p>
+              {bals.accounts.rows.some((a) => !a.archived) ? (
+                <>
+                  <p className="mt-1 font-display text-4xl" style={{ color: free.free < 0 ? 'var(--aviso-texto)' : 'var(--tinta)', fontVariantNumeric: 'tabular-nums' }}>{money(free.free)}</p>
+                  <div className="w-barra mt-3" aria-hidden><span style={{ width: `${money_.available > 0 ? Math.max(0, Math.min(100, (free.free / money_.available) * 100)) : 0}%` }} /></div>
+                  <p className="mt-2 text-sm" style={muted}>Tienes {money(money_.available)} en tus cuentas{free.committed > 0 ? <> y vas a pagar {money(free.committed)} en 30 días</> : null}.{bals.inGoals > 0 ? <> Tu ahorro ({money(bals.inGoals)}) ya está aparte.</> : null}</p>
+                  <Link to="/app/dinero/cuentas" className="mt-3 grid grid-cols-2 gap-2" title="Ver mis cuentas">
+                    {([['En efectivo', money_.cash], ['En bancos', money_.banks + money_.wallets]] as const).map(([k, v]) => <span key={k} className="rounded-[14px] px-3 py-2" style={{ background: 'var(--superficie-2)' }}><span className="block text-xs" style={muted}>{k}</span><span className="block truncate font-semibold" style={{ fontVariantNumeric: 'tabular-nums' }}>{money(v)}</span></span>)}
+                  </Link>
+                </>
+              ) : <p className="mt-2 text-sm" style={muted}>Agrega tus cuentas para saber cuánto te queda libre. <Link to="/app/dinero/cuentas" className="font-semibold underline" title="Agregar cuentas">Agregar cuentas</Link></p>}
             </section>
-          )}
 
-          {!empty && <IncomeInsights projects={work.projects} payments={work.payments} month={month} income={t?.income ?? 0} />}
+            <section className="w-card" aria-labelledby="gasto-t" data-o="3">
+              <div className="flex items-center justify-between gap-2"><h2 id="gasto-t" className="font-display text-xl">En qué gastas</h2><Link to="/app/dinero/movimientos" className="text-sm font-semibold underline" title="Ver movimientos">Ver todo</Link></div>
+              {cats.length ? (
+                <ul className="mt-2 grid gap-3">
+                  {cats.map((c) => <li key={c.category}><div className="flex justify-between gap-2 text-sm"><span className="font-semibold">{c.category}</span><span style={{ fontVariantNumeric: 'tabular-nums' }}>{money(c.total, cur)}</span></div><div className="w-barra mt-1" aria-hidden><span style={{ width: `${(c.total / catMax) * 100}%` }} /></div></li>)}
+                </ul>
+              ) : <p className="mt-2 text-sm" style={muted}>Sin gastos en {monthLabel(month)}.</p>}
+              {alerts.length > 0 && <ul className="mt-3">{alerts.map((a) => <li key={a.budget.id}><Link to="/app/dinero/presupuesto" className="w-tarea" title="Ver límites"><span className="min-w-0 flex-1"><span className="block font-semibold">{a.budget.category}</span><span className="block text-sm" style={{ color: a.state === 'over' ? 'var(--aviso-texto)' : 'var(--tinta-suave)' }}>{a.pct}% del límite · {money(a.spent, a.budget.currency)} de {money(a.budget.limit_amount, a.budget.currency)}</span></span></Link></li>)}</ul>}
+            </section>
+          </div>
 
-          {!empty && Object.values(byArea).some(Boolean) && (
-            <Group title="Ingresos por área" footer={extra.some((e) => e.date.startsWith(month)) ? 'Incluye los cobros de tus trabajos web.' : undefined}>
-              {areaRows.map((a) => (
-                <Row key={a.key} tone={a.color} title={a.name} value={money(byArea[a.key] ?? 0, cur)}>
-                  <div className="meter mx-4 mb-3 -mt-1" style={{ ['--meter' as string]: a.color }}><i style={{ width: `${((byArea[a.key] ?? 0) / areaMax) * 100}%` }} /></div>
-                </Row>
-              ))}
-            </Group>
-          )}
+          <div className="hoy-w-col">
+            <div className="w-grid" data-o="2">
+              <div className="w-card w-chica">
+                <h2 className="w-titulo">Gastos del mes</h2>
+                <p className="mt-2 font-display text-2xl leading-none" style={{ fontVariantNumeric: 'tabular-nums' }}>{money(t?.expense ?? 0, cur)}</p>
+                <p className="mt-1 text-sm" style={muted}>{t ? (t.balance < 0 ? `Gastaste ${money(-t.balance, cur)} más de lo que entró` : `Te sobran ${money(t.balance, cur)}`) : 'Sin movimientos'}</p>
+              </div>
+              <Link to="/app/dinero/metas" className="w-card w-chica" title="Ver ahorro">
+                <h2 className="w-titulo">Ahorro</h2>
+                {goalRows.length ? (
+                  <>
+                    <p className="mt-2 truncate font-semibold">{goalRows[0].title}</p>
+                    <p className="text-sm" style={muted}>{money(goalRows[0].saved, goalRows[0].currency)} de {money(goalRows[0].target, goalRows[0].currency)}</p>
+                    <div className="w-barra mt-2" aria-hidden><span style={{ width: `${Math.min(100, (Number(goalRows[0].saved) / Number(goalRows[0].target)) * 100)}%` }} /></div>
+                  </>
+                ) : <p className="mt-2 text-sm" style={muted}>Crea una meta para empezar a apartar.</p>}
+              </Link>
+            </div>
 
-          {cats.length > 0 && <Group title="En qué gastas">{cats.map((c) => <Row key={c.category} title={c.category} value={money(c.total, cur)} />)}</Group>}
+            <section className="w-card" aria-labelledby="vence-t" data-o="4">
+              <div className="flex items-center justify-between gap-2"><h2 id="vence-t" className="font-display text-xl">Por pagar</h2><Link to="/app/dinero/suscripciones" className="text-sm font-semibold underline" title="Ver pagos fijos">Ver todo</Link></div>
+              {soon.length ? (
+                <ul className="mt-1">
+                  {soon.slice(0, 4).map((u, i) => { const n = dayNum(u.date) - dayNum(today); return <li key={`${u.name}-${i}`} className="w-tarea"><span className="min-w-0 flex-1"><span className="block truncate font-semibold">{u.name}</span><span className="block text-sm" style={{ color: n < 0 ? 'var(--aviso-texto)' : 'var(--tinta-suave)' }}>{n < 0 ? `Venció hace ${-n} d` : n === 0 ? 'Hoy' : n === 1 ? 'Mañana' : fmtDay(u.date)}</span></span><span className="font-semibold" style={{ fontVariantNumeric: 'tabular-nums' }}>{money(u.amount)}</span></li> })}
+                </ul>
+              ) : <p className="mt-2 text-sm" style={muted}>Nada por pagar en los próximos 30 días.</p>}
+            </section>
 
-          {alerts.length > 0 && (
-            <Group title="Presupuesto">
-              {alerts.map((a) => <Row key={a.budget.id} tone={a.state === 'over' ? 'var(--aviso)' : 'var(--personal)'} title={a.budget.category} sub={`${a.pct}% del límite`} value={`${money(a.spent, a.budget.currency)} / ${money(a.budget.limit_amount, a.budget.currency)}`} valueTone={a.state === 'over' ? 'neg' : 'soft'} to="/app/dinero/presupuesto" />)}
-            </Group>
-          )}
+            {Object.values(lt).some((v) => v.owedToMe || v.iOwe) && (
+              <Link to="/app/dinero/prestamos" className="w-card block" data-o="5" title="Ver préstamos">
+                <h2 className="w-titulo">Préstamos</h2>
+                {Object.entries(lt).map(([c, v]) => <p key={c} className="mt-1 text-sm">Me deben <strong>{money(v.owedToMe, c)}</strong> · Debo <strong>{money(v.iOwe, c)}</strong></p>)}
+              </Link>
+            )}
+            <div data-o="6">{cierre}</div>
+          </div>
+        </div>
+      ) : (
+        <div className="hoy-w">
+          <div className="hoy-w-col">
+            <section className="w-card" aria-labelledby="mens-t" data-o="1">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="w-eyebrow">Mensualidades</p>
+                  <h2 id="mens-t" className="mt-1 font-display text-2xl leading-tight">{inc.clients ? `Cobrado ${money(inc.collected)} de ${money(inc.fixed)}` : 'Sin mensualidades'}</h2>
+                  {inc.clients > 0 && <p className="mt-1 text-sm" style={muted}>{inc.paidClients} de {inc.clients} clientes pagaron{inc.pending > 0 ? ` · faltan ${money(inc.pending)}` : ' · todo cobrado'}</p>}
+                </div>
+                <Link to="/app/dinero/entra" className="text-sm font-semibold underline" title="Ver clientes">Clientes</Link>
+              </div>
+              {cuadros.length > 0 && <div className="w-cuadros mt-3" aria-hidden>{cuadros.map((r) => <i key={r.project.id} className={r.state === 'paid' ? 'on' : r.state === 'late' || r.lateMonths.length ? 'tarde' : ''} />)}</div>}
+            </section>
 
-          {due.length > 0 && (
-            <Group title="Por vencer" aside={<Link to="/app/dinero/suscripciones" className="underline">Ver todo</Link>}>
-              {due.map((s) => { const n = dayNum(s.next_due) - dayNum(today); return <Row key={s.id} title={s.name} sub={n < 0 ? `Venció hace ${-n} d` : n === 0 ? 'Hoy' : `En ${n} d`} value={money(s.amount, s.currency)} to="/app/dinero/suscripciones" /> })}
-            </Group>
-          )}
+            <section className="w-card" aria-labelledby="tend" data-o="3">
+              <div className="flex flex-wrap items-center justify-between gap-2"><h2 id="tend" className="font-display text-xl">Últimos 6 meses</h2><span className="text-sm" style={muted}><span style={{ color: 'var(--pos)' }}>●</span> Ingresos &nbsp;<span style={{ color: 'var(--tinta-suave)' }}>●</span> Gastos</span></div>
+              <div className="mt-2">{empty ? <p className="text-sm" style={muted}>Registra ingresos y gastos para ver la tendencia.</p> : <Chart data={series} currency={cur} />}</div>
+            </section>
+          </div>
 
-          {Object.keys(lt).length > 0 && Object.values(lt).some((v) => v.owedToMe || v.iOwe) && (
-            <Group title="Préstamos" aside={<Link to="/app/dinero/prestamos" className="underline">Ver todo</Link>}>
-              {Object.entries(lt).map(([c, v]) => <Row key={c} title={`Me deben ${money(v.owedToMe, c)}`} sub={`Debo ${money(v.iOwe, c)}`} to="/app/dinero/prestamos" />)}
-            </Group>
-          )}
+          <div className="hoy-w-col">
+            <div className="w-grid" data-o="2">
+              <div className="w-card w-chica">
+                <h2 className="w-titulo">Entró este mes</h2>
+                <p className="mt-2 font-display text-2xl leading-none" style={{ fontVariantNumeric: 'tabular-nums' }}>{money(t?.income ?? 0, cur)}</p>
+                <p className="mt-1 text-sm" style={muted}>con cobros a clientes</p>
+              </div>
+              <Link to="/app/dinero/entra" className="w-card w-chica" title="Ver lo que falta cobrar">
+                <h2 className="w-titulo">Por cobrar</h2>
+                <p className="mt-2 font-display text-2xl leading-none" style={{ fontVariantNumeric: 'tabular-nums' }}>{money(closeNow.pending)}</p>
+                <p className="mt-1 text-sm" style={muted}>{closeNow.pending > 0 ? 'pendiente este mes' : 'nada pendiente'}</p>
+              </Link>
+            </div>
+
+            <section className="w-card" aria-labelledby="area-t" data-o="4">
+              <h2 id="area-t" className="font-display text-xl">Ingresos por área</h2>
+              {Object.values(byArea).some(Boolean) ? (
+                <ul className="mt-2 grid gap-3">
+                  {areaRows.filter((a) => a.key !== 'personal' || (byArea[a.key] ?? 0) > 0).map((a) => <li key={a.key}><div className="flex justify-between gap-2 text-sm"><span className="font-semibold">{a.name}</span><span style={{ fontVariantNumeric: 'tabular-nums' }}>{money(byArea[a.key] ?? 0, cur)}</span></div><div className="w-barra mt-1" aria-hidden><span style={{ width: `${((byArea[a.key] ?? 0) / areaMax) * 100}%`, background: a.color }} /></div></li>)}
+                </ul>
+              ) : <p className="mt-2 text-sm" style={muted}>Sin ingresos en {monthLabel(month)}.</p>}
+            </section>
+
+            {!empty && <div data-o="5"><IncomeInsights projects={work.projects} payments={work.payments} month={month} income={t?.income ?? 0} /></div>}
+            <div data-o="6">{cierre}</div>
+          </div>
         </div>
       )}
 
-      {!loading && (
-        <Group title="Cierre del mes" footer="Guarda una foto de cómo terminó el mes para compararla después.">
-          <Row tone={closed ? 'var(--pos)' : 'var(--accent)'} title={closed ? `${monthLabel(month)} cerrado` : `Cerrar ${monthLabel(month)}`} sub={closed ? `Cerrado el ${closed.closedAt} · te sobró ${money(closed.left)}` : 'Revisa lo que entró, salió y ahorraste'} onClick={() => setClosing(true)} />
-        </Group>
-      )}
       <Sheet open={closing} title={`Cierre de ${monthLabel(month)}`} onClose={() => setClosing(false)}>
         <div className="grid gap-3">
           <dl className="grid gap-2 text-sm">
