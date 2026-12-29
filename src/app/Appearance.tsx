@@ -7,7 +7,7 @@ import { readLocal, saveAppearance, type Appearance, type Mode } from '../lib/ap
 const SECS = [
   { name: 'Hoy', color: 'Lavanda cielo', why: 'Sereno, para empezar el día con calma', c: ['#6E72BE', '#A3A6DE', '#DCDDF3'] },
   { name: 'Agenda', color: 'Niebla', why: 'Azul de cielo: tus horas', c: ['#557A98', '#9AB5CB', '#D2E0EB'] },
-  { name: 'Trabajo y Música', color: 'Arena', why: 'Papel y taller: tus proyectos', c: ['#86745F', '#BDAE9E', '#E2D8CC'] },
+  { name: 'Trabajo y Música', color: 'Coral durazno', why: 'Cálido y con energía para crear', c: ['#D06A52', '#EBA08C', '#F6D9CE'] },
   { name: 'Dinero', color: 'Salvia', why: 'Verde que crece: tu ahorro', c: ['#4A8478', '#8DBBB0', '#CBE2DB'] },
   { name: 'Personal y Privado', color: 'Ciruela', why: 'Tranquilo y personal: cuerpo y hábitos', c: ['#8C6A8A', '#C0A3BD', '#E6D7E3'] },
 ]
