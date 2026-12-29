@@ -5,7 +5,7 @@ import { PageHeader } from '../components/ui'
 import { readLocal, saveAppearance, type Appearance, type Mode } from '../lib/appearance'
 
 const SECS = [
-  { name: 'Hoy', color: 'Arcilla', why: 'Cálido, como empezar el día', c: ['#C2684A', '#E2A68B', '#F0D2C2'] },
+  { name: 'Hoy', color: 'Lavanda cielo', why: 'Sereno, para empezar el día con calma', c: ['#6E72BE', '#A3A6DE', '#DCDDF3'] },
   { name: 'Agenda', color: 'Niebla', why: 'Azul de cielo: tus horas', c: ['#557A98', '#9AB5CB', '#D2E0EB'] },
   { name: 'Trabajo y Música', color: 'Arena', why: 'Papel y taller: tus proyectos', c: ['#86745F', '#BDAE9E', '#E2D8CC'] },
   { name: 'Dinero', color: 'Salvia', why: 'Verde que crece: tu ahorro', c: ['#4A8478', '#8DBBB0', '#CBE2DB'] },
