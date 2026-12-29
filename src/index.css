@@ -967,3 +967,25 @@ button.row-hit:active, a.row-hit:active { background: var(--surface-2); transiti
 :root[data-theme="oscuro"][data-sec] .ahora { background: var(--marca-suave); }
 :root[data-sec] .bloque { border-radius: 26px; }
 :root[data-sec] .habito[aria-pressed="true"] { background: color-mix(in oklab, var(--sec-3) 80%, transparent); color: var(--tinta); }
+
+.dias-mw { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; padding: 6px; border-radius: 26px; background: var(--superficie); box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 10px 26px -18px color-mix(in oklab, var(--tinta) 30%, transparent); }
+:root[data-theme="oscuro"] .dias-mw { box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); }
+.dia-mw { display: grid; justify-items: center; gap: 2px; min-height: 64px; padding: 8px 0 6px; border-radius: 20px; border: 0; background: transparent; color: var(--tinta); cursor: pointer; transition: background-color 260ms var(--ease-out), color 260ms var(--ease-out), transform 140ms var(--ease-out); }
+.dia-mw:active { transform: scale(0.95); }
+@media (hover: hover) and (pointer: fine) { .dia-mw:hover:not([aria-selected="true"]) { background: var(--superficie-2); } }
+.dia-mw[aria-selected="true"] { background: var(--marca); color: var(--sobre-marca, #fff); }
+.dia-mw-sem { font-size: 11px; font-weight: 600; text-transform: capitalize; opacity: .8; }
+.dia-mw-num { font-family: var(--font-display); font-size: 20px; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.dia-mw-pts { display: flex; gap: 3px; height: 5px; }
+.dia-mw-pts i { width: 5px; height: 5px; border-radius: 999px; background: var(--sec-2); }
+.dia-mw[aria-selected="true"] .dia-mw-pts i { background: currentColor; opacity: .75; }
+.linea-mw { padding: 18px 14px 10px 10px; border-radius: 26px; background: var(--superficie); box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 12px 28px -18px color-mix(in oklab, var(--tinta) 30%, transparent); }
+:root[data-theme="oscuro"] .linea-mw { box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); }
+.linea-mw-in { animation: linea-in 420ms var(--ease-out) both; }
+@keyframes linea-in { from { opacity: 0; transform: translateY(6px); } }
+.linea-hueco { border: 0; background: transparent; border-radius: 14px; cursor: pointer; transition: background-color 160ms var(--ease-out); }
+@media (hover: hover) and (pointer: fine) { .linea-hueco:hover { background: color-mix(in oklab, var(--marca) 7%, transparent); } }
+.ev-mw { overflow: hidden; padding: 6px 10px; border-radius: 14px; font-size: 14px; pointer-events: none; background: color-mix(in oklab, var(--c) 18%, var(--superficie)); box-shadow: inset 3px 0 0 var(--c); }
+.ev-mw-evento { background: color-mix(in oklab, var(--c) 10%, var(--superficie-2)); }
+.ahora-punto { box-shadow: 0 0 0 4px color-mix(in oklab, var(--marca) 22%, transparent); }
+@media (prefers-reduced-motion: reduce) { .linea-mw-in { animation: linea-fade 200ms linear both; } @keyframes linea-fade { from { opacity: 0; } } }
