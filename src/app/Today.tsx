@@ -1,4 +1,4 @@
-import { ChevronDown, Feather, HeartHandshake, Moon, Plus, Repeat2, Sparkles, Trash2, Wind } from 'lucide-react'
+import { Check, ChevronDown, Eye, EyeOff, Feather, HeartHandshake, Moon, Plus, Repeat2, Sparkles, Trash2, Wind } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Chk } from '../components/ui'
@@ -7,10 +7,6 @@ import DayRitual from '../components/DayRitual'
 import OverwhelmSheet from '../components/OverwhelmSheet'
 import { ResumeHint } from '../components/Resume'
 import Cobrado from '../components/Cobrado'
-import WeekCard from '../components/WeekCard'
-import DayRings from '../components/DayRings'
-import DayPath from '../components/DayPath'
-import { useProgress } from '../lib/progress'
 import { dueRules, type Rule } from '../lib/ifthen'
 import { daysUntil, stateOf, type Renewal } from '../lib/renewals'
 import { lentToChase, promiseState, sortPromises, type Promise_, type Stuff } from '../lib/loose'
@@ -30,11 +26,11 @@ import { useMinHabits } from '../lib/minHabits'
 import { step, useHabitExtras } from '../lib/habitExtra'
 import { supabase } from '../lib/supabase'
 import { useAttention } from '../lib/attention'
-import { blockApplies, useBlocks, useInbox, usePriorities } from '../lib/data'
+import { blockApplies, kindMeta, useBlocks, useInbox, usePriorities } from '../lib/data'
 import { weekDone, type Habit, type HabitLog } from '../lib/habits'
 import { currentKind, isScheduled, progressOf, type Routine, type Run, type Step } from '../lib/routines'
 import { useTable } from '../lib/table'
-import { useEvents } from '../lib/events'
+import { eventKinds, reminderMeta, useEvents } from '../lib/events'
 import { fmtMin, localISO, nowMin } from '../lib/time'
 
 const greet = (h: number) => (h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches')
@@ -85,7 +81,6 @@ export default function Today() {
   const inbox = useInbox()
   const [draft, setDraft] = useState('')
 
-  const prog = useProgress()
   const rulesDb = useTable<Rule>('if_then', { col: 'created_at', asc: true })
   const renewalsDb = useTable<Renewal>('renewals', { col: 'next_due', asc: true })
   const stuffDb = useTable<Stuff>('stuff', { col: 'created_at', asc: false })
@@ -178,17 +173,8 @@ export default function Today() {
 
   const doneP = pr.tasks.filter((t) => t.done).length
   const doneH = activeHabits.filter((h) => hlogs.rows.some((l) => l.habit_id === h.id && l.day === todayISO)).length
-  const gained = prog.byDay.get(todayISO)?.total ?? 0
   const shownTasks = softOn ? pr.tasks.filter((t) => !t.done).slice(0, 1).concat(pr.tasks.filter((t) => t.done)) : pr.tasks
   const shownHabits = softOn ? (minHabits.ids.length ? activeHabits.filter((h) => minHabits.ids.includes(h.id)) : activeHabits.slice(0, 2)) : activeHabits
-
-  const upcoming = useMemo(() => {
-    const rows = [
-      ...todays.filter((b) => b.start_min > m).map((b) => ({ key: `b-${b.id}`, start: b.start_min, title: b.title, kind: 'bloque' as const, evId: null as string | null, date: todayISO })),
-      ...agenda.filter((o) => !o.state.done && o.event.start_min > m - 5).map((o) => ({ key: `e-${o.event.id}`, start: o.event.start_min, title: o.event.title, kind: 'evento' as const, evId: o.event.id as string | null, date: o.date })),
-    ].sort((a, b) => a.start - b.start).slice(0, 2)
-    return rows
-  }, [todays, agenda, m, todayISO])
 
   const runInline = async (it: Item) => {
     if (it.inline === 'event-done' && it.ref) await evs.setState(it.ref, todayISO, { done: true })
@@ -216,167 +202,212 @@ export default function Today() {
     if (!draft.trim() || pr.tasks.length >= 3) return
     pr.add(draft.trim()); setDraft('')
   }
-  const dayPct = (m - firstStart) / Math.max(60, lastEnd - firstStart)
-  const rings = [
-    { label: 'Tus 3', value: pr.tasks.length ? `${doneP} de ${pr.tasks.length}` : 'Sin elegir', pct: pr.tasks.length ? doneP / pr.tasks.length : 0, color: 'var(--sec-1)' },
-    { label: 'Hábitos', value: activeHabits.length ? `${doneH} de ${activeHabits.length}` : 'Sin hábitos', pct: activeHabits.length ? doneH / activeHabits.length : 0, color: 'var(--sec-2)' },
-    { label: 'Día avanzado', value: `${Math.round(Math.max(0, Math.min(1, dayPct)) * 100)}%`, pct: dayPct, color: 'var(--marca)' },
-  ]
-  const pathStops: { key: string; start: number; end?: number; title: string; done?: boolean }[] = [
-    ...todays.map((b) => ({ key: `b-${b.id}`, start: b.start_min, end: b.end_min, title: b.title })),
-    ...agenda.map((o) => ({ key: `e-${o.event.id}`, start: o.event.start_min, title: o.event.title, done: o.state.done })),
-  ]
-  const pathFrom = Math.min(firstStart, ...pathStops.map((x) => x.start), m)
-  const pathTo = Math.max(lastEnd, ...pathStops.map((x) => x.end ?? x.start + 30))
+  const [agDay, setAgDay] = useState<0 | 1>(0)
+  const [showFree, setShowFree] = useState(false)
+  const tmwISO = useMemo(() => { const t = new Date(now); t.setDate(t.getDate() + 1); return localISO(t) }, [now])
+  const agISO = agDay === 0 ? todayISO : tmwISO
+  const agRows = useMemo(() => {
+    const evRows = (agDay === 0 ? agenda : evs.between(tmwISO, tmwISO)).map((o) => {
+      const end = (o.event as { end_min?: number | null }).end_min ?? null
+      const c = o.event.type === 'reminder' ? reminderMeta.color : eventKinds[o.event.kind].color
+      const kind = o.event.type === 'reminder' ? reminderMeta.label : eventKinds[o.event.kind].label
+      return { key: `e-${o.event.id}`, start: o.event.start_min, end, title: o.event.title, sub: [kind, o.event.location, end ? `${end - o.event.start_min} min` : null].filter(Boolean).join(' · '), color: c, done: o.state.done, evId: o.event.id as string | null, date: o.date }
+    })
+    const blRows = blocks.filter((b) => blockApplies(b, agISO)).map((b) => ({ key: `b-${b.id}`, start: b.start_min, end: b.end_min as number | null, title: b.title, sub: `${kindMeta[b.kind].label} · ${fmtMin(b.start_min)} a ${fmtMin(b.end_min)}`, color: kindMeta[b.kind].color, done: false, evId: null as string | null, date: agISO }))
+    return [...blRows, ...evRows].sort((a, b) => a.start - b.start)
+  }, [agDay, agenda, evs, tmwISO, blocks, agISO])
+  const isPast = (r: { start: number; end: number | null; done: boolean }) => r.done || (agDay === 0 && (r.end ?? r.start + 30) <= m)
+  const agDone = agRows.filter(isPast).length
+  const nextRow = agDay === 0 ? agRows.find((r) => r.start > m && !r.done) : undefined
+  const inTxt = (mins: number) => mins < 60 ? `en ${mins} min` : `en ${Math.round(mins / 60)} h`
+  const gap = useMemo(() => {
+    const busy = agRows.filter((r) => !r.key.startsWith('b-')).map((r) => ({ start: r.start, end: r.end ?? r.start + 30 }))
+    return freeGaps(busy, agDay === 0 ? Math.max(m, 8 * 60) : 8 * 60, 21 * 60, 60)[0]
+  }, [agRows, agDay, m])
+
+  const week7 = useMemo(() => Array.from({ length: 7 }, (_, i) => { const d = new Date(now); d.setDate(d.getDate() - 6 + i); return localISO(d) }), [now])
+  const monthRows = useMemo(() => monthlyClients(work.projects, work.payments, currentMonth(now), now), [work.projects, work.payments, now])
+  const paidN = monthRows.filter((r) => r.state === 'paid').length
+  const lateN = monthRows.filter((r) => r.state === 'late' || r.lateMonths.length > 0).length
+  const dueTodayN = monthRows.filter((r) => r.state !== 'paid' && r.project.billing_day === now.getDate()).length
+  const nextToCollect = monthRows.find((r) => r.state === 'late' || r.lateMonths.length > 0) ?? monthRows.find((r) => r.state !== 'paid')
+  const monthName = now.toLocaleDateString('es', { month: 'long' })
+  const workouts = useTable<{ id: string; performed_on: string }>('workout_logs', { col: 'performed_on', asc: false })
+  const weekStart = useMemo(() => { const d = new Date(now); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return localISO(d) }, [now])
+  const sessions = new Set(workouts.rows.filter((w) => w.performed_on >= weekStart && w.performed_on <= todayISO).map((w) => w.performed_on)).size
+  const GOAL = 4
+  const ringC = 2 * Math.PI * 34
+  const freePct = free.available > 0 ? Math.max(0, Math.min(1, free.free / free.available)) : 0
   const status = pr.tasks.length ? `${doneP} de ${pr.tasks.length} hechas` : 'Aún no eliges tus 3'
 
   return (
-    <div className="hoy grid gap-5">
+    <div className="hoy grid gap-4">
       <header className="grid gap-3">
         <div className="min-w-0">
-          <p className="eyebrow">{now.toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
-          <h1 className="mt-1 font-display text-4xl">{greet(now.getHours())}</h1>
-          <p className="mt-1 text-sm" style={{ color: 'var(--ink-soft)' }}>{status}{activeHabits.length ? ` · ${doneH} de ${activeHabits.length} hábitos` : ''}</p>
+          <h1 className="font-display text-4xl">{greet(now.getHours())}</h1>
+          <p className="mt-1 text-sm" style={{ color: 'var(--tinta-suave)' }}>{status}{activeHabits.length ? ` · ${doneH} de ${activeHabits.length} hábitos` : ''}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" className="chip-btn" aria-pressed={softOn} onClick={toggleSoft}><Feather size={16} aria-hidden /> Día suave</button>
-          <button type="button" className="chip-btn" onClick={() => setOverwhelm(true)}><HeartHandshake size={16} aria-hidden /> Me abruma</button>
+          <button type="button" className="chip-btn" aria-pressed={softOn} onClick={toggleSoft} title="Mostrar menos cosas hoy"><Feather size={16} aria-hidden /> Día suave</button>
+          <button type="button" className="chip-btn" onClick={() => setOverwhelm(true)} title="Ver una sola cosa"><HeartHandshake size={16} aria-hidden /> Me abruma</button>
         </div>
       </header>
 
-      {!softOn && <DayRings rings={rings} />}
-
       {error && <p role="alert" className="rounded-xl px-3 py-2 text-sm" style={{ background: 'var(--aviso-suave)', color: 'var(--aviso-texto)' }}>{error}</p>}
 
-      <div className="hoy-cols">
-      <div className="hoy-col">
+      <div className="hoy-w">
+      <div className="hoy-w-col">
+      <section aria-labelledby="ag-t" className="w-card" data-o="1">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="w-eyebrow">{(agDay === 0 ? now : new Date(tmwISO + 'T12:00:00')).toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+            <h2 id="ag-t" className="mt-1 font-display text-2xl leading-tight">{agRows.length === 0 ? 'Día libre' : `${agRows.length} ${agRows.length === 1 ? 'cosa' : 'cosas'}${agDay === 0 ? ` · ${agDone} ${agDone === 1 ? 'hecha' : 'hechas'}` : ''}`}</h2>
+          </div>
+          <div className="w-seg" role="tablist" aria-label="Día de la agenda">
+            <button type="button" role="tab" aria-selected={agDay === 0} onClick={() => setAgDay(0)} title="Ver la agenda de hoy">Hoy</button>
+            <button type="button" role="tab" aria-selected={agDay === 1} onClick={() => setAgDay(1)} title="Ver la agenda de mañana">Mañana</button>
+          </div>
+        </div>
+        {agDay === 0 && setlistToday && <Link to="/app/musica/setlists" className="w-setlist mt-3" title="Abrir el setlist de hoy"><span className="font-semibold">Setlist: {setlistToday.title}</span><span className="text-sm" style={{ color: 'var(--tinta-suave)' }}>{setlistToday.song_ids.length} canciones · Tocar</span></Link>}
+        {agRows.length > 0 ? (
+          <ul key={agDay} className="w-ag mt-3">
+            {agRows.map((r) => (
+              <li key={r.key} className={`w-ag-fila${isPast(r) ? ' pasada' : ''}`}>
+                <span className="w-ag-hora">{fmtMin(r.start)}</span>
+                <span className="w-ag-barra" style={{ background: r.color }} aria-hidden />
+                <span className="min-w-0 flex-1"><span className={`block truncate font-semibold ${r.done ? 'line-through' : ''}`}>{r.title}</span><span className="block truncate text-sm" style={{ color: 'var(--tinta-suave)' }}>{r.sub}</span></span>
+                {nextRow?.key === r.key && <span className="w-chip">{inTxt(r.start - m)}</span>}
+                {r.evId && agDay === 0 && !r.done && nextRow?.key !== r.key && <button type="button" className="w-mini" onClick={() => void evs.setState(r.evId!, r.date, { done: true })} title={`Marcar hecho: ${r.title}`}>Hecho</button>}
+              </li>
+            ))}
+          </ul>
+        ) : <p className="mt-3 text-sm" style={{ color: 'var(--tinta-suave)' }}>Nada en la agenda. Usa ＋ para anotar algo.</p>}
+        <div className="mt-3 flex items-center justify-between gap-2 text-sm" style={{ color: 'var(--tinta-suave)' }}>
+          <span>{gap ? `Libre de ${fmtMin(gap.start)} a ${fmtMin(gap.end)}` : ''}</span>
+          <Link to={agDay === 0 ? '/app/planear/dia' : '/app/planear/dia?d=1'} className="font-semibold underline" title="Abrir la agenda completa">Ver agenda</Link>
+        </div>
+      </section>
+
       {mode !== 'dia' ? (
-        <section aria-label={mode === 'arranque' ? 'Arranque del día' : 'Cierre del día'} className="grid gap-3">
+        <section aria-label={mode === 'arranque' ? 'Arranque del día' : 'Cierre del día'} className="grid gap-3" data-o={mode === 'arranque' ? '2' : '5'}>
           <DayRitual ck={checkins} hour={mode === 'arranque' ? 8 : 20} prioritiesDone={doneP} habitsDone={doneH} onAddPriority={(t) => pr.add(t)} />
-          {mode === 'arranque' && routineNow && routineStepsNow.length > 0 && !routineRunNow?.completed && (
-            <Link to={`/app/mente/rutinas/${routineNow.id}/hacer`} className="btn btn-primary w-fit"><Sparkles size={16} aria-hidden /> Empezar {routineNow.name}</Link>
+          {routineNow && routineStepsNow.length > 0 && !routineRunNow?.completed && (
+            <Link to={`/app/mente/rutinas/${routineNow.id}/hacer`} className="btn btn-primary w-fit">{mode === 'arranque' ? <Sparkles size={16} aria-hidden /> : <Moon size={16} aria-hidden />} Empezar {routineNow.name}</Link>
           )}
-          {mode === 'cierre' && (
-            <div className="flex flex-wrap gap-2">
-              {pr.tasks.some((t) => !t.done) && <button className="btn btn-ghost" onClick={() => void carryOver()}>Pasar lo pendiente a mañana</button>}
-              {routineNow && routineStepsNow.length > 0 && !routineRunNow?.completed && <Link to={`/app/mente/rutinas/${routineNow.id}/hacer`} className="btn btn-primary"><Moon size={16} aria-hidden /> Empezar {routineNow.name}</Link>}
-            </div>
-          )}
+          {mode === 'cierre' && pr.tasks.some((t) => !t.done) && <button className="btn btn-ghost w-fit" onClick={() => void carryOver()}>Pasar lo pendiente a mañana</button>}
         </section>
       ) : (
-        <section aria-labelledby="ahora-t" className="ahora">
-          <p id="ahora-t" className="etq">Ahora te conviene</p>
+        <section aria-labelledby="ahora-t" className="w-ahora" data-o="5">
+          <p id="ahora-t" className="w-eyebrow" style={{ color: 'var(--marca)' }}>Ahora te conviene</p>
           {top ? (
             <>
-              <h2 className="mt-2 font-display text-3xl leading-tight">{top.title}</h2>
-              <p className="mt-2 text-sm" style={{ color: 'var(--ink-soft)' }}>{top.reason}</p>
-              <div className="mt-4 flex flex-wrap items-center gap-2"><Action it={top} big /><button className="btn btn-ghost" onClick={() => later(top)}>Más tarde</button><button className="btn btn-ghost" onClick={() => tomorrow(top)}>Mañana</button></div>
+              <h2 className="mt-1 font-display text-2xl leading-tight">{top.title}</h2>
+              <p className="mt-1 text-sm" style={{ color: 'var(--tinta-suave)' }}>{top.reason}</p>
+              <div className="mt-3 flex flex-wrap items-center gap-2"><Action it={top} big /><button className="btn btn-ghost" onClick={() => later(top)}>Más tarde</button><button className="btn btn-ghost" onClick={() => tomorrow(top)}>Mañana</button></div>
               {topSnoozes >= 3 && (
                 <div className="mt-3 flex flex-wrap items-center gap-2 rounded-2xl px-3 py-2 text-sm" style={{ background: 'var(--aviso-suave)', color: 'var(--aviso-texto)' }}>
                   <Repeat2 size={16} aria-hidden /><span className="min-w-0 flex-1">Lo has pospuesto {topSnoozes} veces estas dos semanas. Quizá esta no es su hora.</span>
                   {top.to && !top.inline && <Link to={top.to} className="font-semibold underline">Cambiarle la hora</Link>}
-                  {top.inline === 'event-done' && <Link to="/app/planear/agenda" className="font-semibold underline">Cambiarle la hora</Link>}
                 </div>
               )}
               {rest.length > 0 && (
-                <div className="mt-4 border-t pt-3" style={{ borderColor: 'var(--borde)' }}>
-                  <button type="button" className="flex min-h-11 w-full items-center justify-between text-sm font-semibold" aria-expanded={moreOpen} onClick={() => setMoreOpen((v) => !v)}>{rest.length} {rest.length === 1 ? 'más' : 'más'} <ChevronDown size={16} aria-hidden style={{ transform: moreOpen ? 'rotate(180deg)' : undefined, transition: 'transform .2s' }} /></button>
-                  {moreOpen && <ul className="mt-1 grid gap-2">{rest.map((it) => <li key={it.id} className="flex items-center gap-3 rounded-2xl p-3" style={{ background: 'var(--surface-2)' }}><div className="min-w-0 flex-1"><p className="t font-semibold">{it.title}</p><p className="text-xs" style={{ color: 'var(--ink-soft)' }}>{it.reason}</p></div><Action it={it} /></li>)}</ul>}
+                <div className="mt-3 border-t pt-2" style={{ borderColor: 'var(--borde)' }}>
+                  <button type="button" className="flex min-h-11 w-full items-center justify-between text-sm font-semibold" aria-expanded={moreOpen} onClick={() => setMoreOpen((v) => !v)}>{rest.length} más <ChevronDown size={16} aria-hidden style={{ transform: moreOpen ? 'rotate(180deg)' : undefined, transition: 'transform .2s' }} /></button>
+                  {moreOpen && <ul className="mt-1 grid gap-2">{rest.map((it) => <li key={it.id} className="flex items-center gap-3 rounded-2xl p-3" style={{ background: 'var(--superficie-2)' }}><div className="min-w-0 flex-1"><p className="t font-semibold">{it.title}</p><p className="text-xs" style={{ color: 'var(--tinta-suave)' }}>{it.reason}</p></div><Action it={it} /></li>)}</ul>}
                 </div>
               )}
             </>
           ) : (
             <>
-              <h2 className="mt-2 font-display text-3xl leading-tight">{pr.tasks.find((t) => !t.done)?.title ?? 'Nada urgente'}</h2>
-              <p className="mt-2 text-sm" style={{ color: 'var(--ink-soft)' }}>{pr.tasks.find((t) => !t.done) ? 'Es tu primera prioridad sin marcar.' : 'Buen momento para enfocarte.'}</p>
-              <div className="mt-4"><Link to="/app/mente/enfoque" className="btn btn-primary">Enfocarme</Link></div>
+              <h2 className="mt-1 font-display text-2xl leading-tight">{pr.tasks.find((t) => !t.done)?.title ?? 'Nada urgente'}</h2>
+              <div className="mt-3"><Link to="/app/mente/enfoque" className="btn btn-primary">Enfocarme</Link></div>
             </>
           )}
         </section>
       )}
+      <div data-o="6"><ResumeHint /></div>
+      </div>
 
-      <ResumeHint />
-
-      <section id="mis3" aria-labelledby="mis3-t" className="bloque">
-        <div className="bloque-head"><h3 id="mis3-t">{softOn ? 'Tu cosa de hoy' : 'Mis 3 de hoy'}</h3><span>{doneP}/{pr.tasks.length || (softOn ? 1 : 3)}</span></div>
-        <ul>
+      <div className="hoy-w-col">
+      <section id="mis3" aria-labelledby="mis3-t" className="w-card" data-o="3">
+        <div className="flex items-center justify-between"><h2 id="mis3-t" className="font-display text-xl">{softOn ? 'Tu cosa de hoy' : 'Tus 3 de hoy'}</h2><span className="text-sm font-semibold" style={{ color: 'var(--marca)' }}>{doneP} de {pr.tasks.length || (softOn ? 1 : 3)}</span></div>
+        <ul className="mt-1">
           {shownTasks.map((t) => {
             const plan = dayPlan.find((p) => p.title === t.title)
             return (
-              <li key={t.id} className="fila-hoy">
-                <button type="button" className="flex min-h-12 flex-1 items-center gap-3 text-left" onClick={() => pr.toggle(t.id)} aria-pressed={t.done} aria-label={`${t.title}: ${t.done ? 'hecha' : 'pendiente'}`}>
-                  <Chk on={t.done} tone="var(--marca)" /><span className="min-w-0"><span className={`block ${t.done ? 'line-through opacity-60' : ''}`}>{t.title}</span>{plan && !t.done && <span className="block text-xs" style={{ color: 'var(--ink-soft)' }}>Buen rato: {fmtMin(plan.start)} · {plan.min} min</span>}</span>
+              <li key={t.id} className="w-tarea">
+                <button type="button" className="flex min-h-12 min-w-0 flex-1 items-center gap-3 text-left" onClick={() => pr.toggle(t.id)} aria-pressed={t.done} aria-label={`${t.title}: ${t.done ? 'hecha' : 'pendiente'}`} title={t.done ? 'Marcar como pendiente' : 'Marcar como hecha'}>
+                  <span className={`w-check${t.done ? ' on' : ''}`} aria-hidden>{t.done && <Check size={15} strokeWidth={3} />}</span>
+                  <span className={`min-w-0 truncate font-semibold ${t.done ? 'line-through opacity-60' : ''}`}>{t.title}</span>
                 </button>
-                <button className="grid size-11 place-items-center rounded-full" aria-label={`Borrar prioridad: ${t.title}`} onClick={() => { pr.remove(t.id); setUndo({ label: 'Prioridad borrada', restore: () => pr.add(t.title) }) }}><Trash2 size={15} aria-hidden /></button>
+                {plan && !t.done && <span className="shrink-0 text-sm" style={{ color: 'var(--tinta-suave)' }}>{plan.min} min</span>}
+                <button className="grid size-10 shrink-0 place-items-center rounded-full" aria-label={`Borrar prioridad: ${t.title}`} title="Borrar" onClick={() => { pr.remove(t.id); setUndo({ label: 'Prioridad borrada', restore: () => pr.add(t.title) }) }}><Trash2 size={15} aria-hidden /></button>
               </li>
             )
           })}
           {pr.tasks.length < (softOn ? 1 : 3) && (
-            <li className="fila-hoy">
-              <form onSubmit={addPriority} className="flex w-full items-center gap-2">
+            <li className="w-tarea">
+              <form onSubmit={addPriority} className="flex w-full items-center gap-3">
                 <label className="sr-only" htmlFor="prio-in">Nueva prioridad</label>
-                <Plus size={16} aria-hidden />
+                <span className="w-check w-check-mas" aria-hidden><Plus size={14} /></span>
                 <input id="prio-in" value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={500} placeholder={pr.tasks.length ? 'Otra prioridad' : '¿Qué es lo más importante hoy?'} className="row-input" />
                 {draft.trim() && <button className="btn btn-sec !min-h-10">Agregar</button>}
               </form>
             </li>
           )}
+          {!softOn && dueNow.map(({ rule, why }) => (
+            <li key={rule.id} className="w-tarea"><button type="button" className="flex min-h-12 w-full items-center gap-3 text-left" onClick={() => void rulesDb.update(rule.id, { last_done: todayISO })} title="Marcar como hecho hoy"><Chk on={false} tone="var(--marca)" /><span className="min-w-0"><span className="block">{rule.action}</span><span className="block text-xs" style={{ color: 'var(--tinta-suave)' }}>{why}</span></span></button></li>
+          ))}
         </ul>
       </section>
 
-      </div>
-      <div className="hoy-col">
-      <WeekCard payments={work.payments} now={now} />
-
-      {mode === 'dia' && (upcoming.length > 0 || setlistToday || pathStops.length > 0) && (
-        <section aria-labelledby="sigue-t" className="bloque">
-          <div className="bloque-head"><h3 id="sigue-t">Camino del día</h3><Link to="/app/planear/dia" className="underline" title="Ver el día completo en la agenda">Agenda</Link></div>
-          <DayPath from={pathFrom} to={pathTo} now={m} stops={pathStops} />
-          <ul>
-            {setlistToday && <li className="fila-hoy"><span className="w-14 shrink-0 text-sm font-semibold" style={{ color: 'var(--musica-texto)' }}>Hoy</span><span className="min-w-0 flex-1"><span className="block truncate">Setlist: {setlistToday.title}</span><span className="block text-xs" style={{ color: 'var(--ink-soft)' }}>{setlistToday.song_ids.length} canciones</span></span><Link to="/app/musica/setlists" className="btn btn-sec btn-chico">Tocar</Link></li>}
-            {upcoming.map((u) => (
-              <li key={u.key} className="fila-hoy">
-                <span className="w-14 shrink-0 text-sm font-semibold" style={{ fontVariantNumeric: 'tabular-nums' }}>{fmtMin(u.start)}</span>
-                <span className="min-w-0 flex-1"><span className="block truncate">{u.title}</span>
-                  {departure && Math.abs(departure.mins - (u.start - m)) <= 1 && <Link to="/app/mente/salida" className="text-xs underline" style={{ color: 'var(--ink-soft)' }}>Revisar lista: {departure.name}</Link>}
-                </span>
-                {u.evId && <button className="btn btn-sec btn-chico" onClick={() => void evs.setState(u.evId!, u.date, { done: true })}>Hecho</button>}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {shownHabits.length > 0 && (
-        <section aria-labelledby="hab-t" className="bloque">
-          <div className="bloque-head"><h3 id="hab-t">Hábitos de hoy</h3><Link to="/app/mente" className="underline">Ver todo</Link></div>
-          <div className="habitos" role="group" aria-label="Hábitos de hoy">
-            {shownHabits.map((h) => {
-              const done = hlogs.rows.some((l) => l.habit_id === h.id && l.day === todayISO)
-              return (
-                <button key={h.id} type="button" className="habito" aria-pressed={done} onClick={() => void toggleHabit(h)} title={`${weekDone(h.id, hlogs.rows, todayISO)}/${h.target_per_week} esta semana`}>
-                  <Chk on={done} tone="var(--marca)" /><span>{h.name}{(hx.all[h.id]?.perDay ?? 1) > 1 && !done && <span style={{ color: 'var(--ink-soft)' }}> {hx.all[h.id]?.tally?.[todayISO] ?? 0}/{hx.all[h.id]!.perDay}</span>}</span>
-                </button>
-              )
-            })}
+      {!softOn && (
+      <div className="w-grid" data-o="4">
+        {free.hasAccounts && (
+          <section className="w-card w-chica" aria-labelledby="libre-t">
+            <div className="flex items-start justify-between gap-2"><h2 id="libre-t" className="w-titulo">Libre para gastar</h2>
+              <button type="button" className="w-ojo" onClick={() => setShowFree((v) => !v)} aria-pressed={showFree} aria-label={showFree ? 'Ocultar cantidad' : 'Ver cantidad'} title={showFree ? 'Ocultar cantidad' : 'Ver cantidad'}>{showFree ? <Eye size={16} aria-hidden /> : <EyeOff size={16} aria-hidden />}</button></div>
+            <p className="mt-3 font-display text-2xl" style={{ color: free.free < 0 ? 'var(--aviso-texto)' : undefined }}>{free.loading ? '…' : showFree ? money(free.free) : 'Q ••••'}</p>
+            <div className="w-barra mt-3" aria-hidden><span style={{ width: `${freePct * 100}%` }} /></div>
+            <Link to="/app/dinero" className="mt-2 block text-sm" style={{ color: 'var(--tinta-suave)' }} title="Abrir Dinero">{showFree ? 'Ver en Dinero' : 'Toca el ojo para verlo'}</Link>
+          </section>
+        )}
+        <Link to="/app/ejercicio" className="w-card w-chica" title="Abrir Ejercicio">
+          <h2 className="w-titulo">Ejercicio</h2>
+          <div className="mt-2 flex items-center gap-3">
+            <svg viewBox="0 0 80 80" width="64" height="64" aria-hidden className="shrink-0"><circle cx="40" cy="40" r="34" fill="none" strokeWidth="10" style={{ stroke: 'var(--track)' }} /><circle className="anillo" cx="40" cy="40" r="34" fill="none" strokeWidth="10" strokeLinecap="round" transform="rotate(-90 40 40)" strokeDasharray={ringC} strokeDashoffset={ringC * (1 - Math.min(1, sessions / GOAL))} style={{ stroke: 'var(--sec-1)', opacity: sessions ? 1 : 0 }} /></svg>
+            <p className="min-w-0"><span className="block font-display text-2xl leading-none">{sessions} de {GOAL}</span><span className="text-sm" style={{ color: 'var(--tinta-suave)' }}>esta semana</span></p>
           </div>
-          {!softOn && dueNow.map(({ rule, why }) => (
-            <button key={rule.id} type="button" className="fila-hoy w-full text-left" onClick={() => void rulesDb.update(rule.id, { last_done: todayISO })}><Chk on={false} tone="var(--marca)" /><span className="min-w-0"><span className="block">{rule.action}</span><span className="block text-xs" style={{ color: 'var(--ink-soft)' }}>{why}</span></span></button>
-          ))}
-        </section>
+        </Link>
+        {monthRows.length > 0 && (
+          <section className="w-card w-chica" aria-labelledby="cob-t">
+            <h2 id="cob-t" className="w-titulo first-letter:uppercase">Cobros de {monthName}</h2>
+            <p className="mt-2 font-display text-2xl leading-none">{paidN} de {monthRows.length}</p>
+            <p className="mt-1 text-sm" style={{ color: 'var(--tinta-suave)' }}>{[dueTodayN ? `${dueTodayN} hoy` : null, lateN ? `${lateN} ${lateN === 1 ? 'atrasado' : 'atrasados'}` : null].filter(Boolean).join(' · ') || (paidN === monthRows.length ? 'Todo cobrado' : 'Al día')}</p>
+            <div className="w-cuadros mt-2" aria-hidden>{monthRows.map((r) => <i key={r.project.id} className={r.state === 'paid' ? 'on' : r.state === 'late' || r.lateMonths.length > 0 ? 'tarde' : ''} />)}</div>
+            {nextToCollect && <button type="button" className="btn btn-primary !min-h-10 mt-3 w-full" onClick={() => setCobro(nextToCollect)} title={`Registrar el cobro de ${nextToCollect.project.title}`}>Ya cobré</button>}
+          </section>
+        )}
+        {shownHabits.length > 0 && (
+          <section className="w-card w-chica" aria-labelledby="hab-t">
+            <div className="flex items-center justify-between gap-2"><h2 id="hab-t" className="w-titulo">Hábitos</h2><Link to="/app/mente" className="text-sm font-semibold" style={{ color: 'var(--marca)' }} title="Ver todos los hábitos">Ver</Link></div>
+            <div className="mt-1 grid gap-1.5">
+              {shownHabits.slice(0, 4).map((h) => {
+                const done = hlogs.rows.some((l) => l.habit_id === h.id && l.day === todayISO)
+                return (
+                  <button key={h.id} type="button" className="w-habito" aria-pressed={done} onClick={() => void toggleHabit(h)} title={`${done ? `Desmarcar ${h.name} de hoy` : `Marcar ${h.name} hoy`} · ${weekDone(h.id, hlogs.rows, todayISO)}/${h.target_per_week} esta semana`}>
+                    <span className="block truncate text-sm font-semibold">{h.name}</span>
+                    <span className="w-cuadros w-cuadros-hab" aria-hidden>{week7.map((d) => <i key={d} className={`${hlogs.rows.some((l) => l.habit_id === h.id && l.day === d) ? 'on' : ''}${d === todayISO ? ' hoy' : ''}`} />)}</span>
+                  </button>
+                )
+              })}
+            </div>
+          </section>
+        )}
+      </div>
       )}
-
-      <footer className="pie">
-        {mode === 'dia' && !softOn && free.hasAccounts && !free.loading && (
-          <Link to="/app/dinero" className="pie-dato"><span className="etq">Libre para gastar</span><span className="cifra" style={{ color: free.free < 0 ? 'var(--aviso-texto)' : undefined }}>{money(free.free)}</span></Link>
-        )}
-        {!softOn && (
-          <Link to="/app/mente/logros" className="pie-dato"><span className="etq">Puntos de hoy</span><span className="cifra">{gained > 0 ? `+${gained}` : '0'}</span></Link>
-        )}
-      </footer>
       </div>
       </div>
-
       {cobroMsg && <p role="status" className="rounded-xl px-4 py-3 text-sm" style={{ background: 'var(--personal-suave)', color: 'var(--personal-texto)' }}>{cobroMsg}</p>}
       <Cobrado row={cobro} addPayment={work.addPayment} onClose={() => setCobro(null)} onDone={setCobroMsg} />
 

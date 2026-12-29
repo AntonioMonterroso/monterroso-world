@@ -989,3 +989,51 @@ button.row-hit:active, a.row-hit:active { background: var(--surface-2); transiti
 .ev-mw-evento { background: color-mix(in oklab, var(--c) 10%, var(--superficie-2)); }
 .ahora-punto { box-shadow: 0 0 0 4px color-mix(in oklab, var(--marca) 22%, transparent); }
 @media (prefers-reduced-motion: reduce) { .linea-mw-in { animation: linea-fade 200ms linear both; } @keyframes linea-fade { from { opacity: 0; } } }
+
+.hoy-w { display: grid; gap: 14px; align-items: start; }
+.hoy-w-col { display: grid; gap: 14px; min-width: 0; }
+@media (min-width: 64rem) { .hoy-w { grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); gap: 18px; } .hoy-w-col { gap: 18px; } }
+.w-card { display: block; min-width: 0; padding: 18px 18px 16px; border-radius: 26px; background: var(--superficie); color: var(--tinta); box-shadow: inset 0 1px 0 rgba(255,255,255,.95), inset 0 0 0 1px rgba(255,255,255,.45), 0 1px 2px color-mix(in oklab, var(--tinta) 6%, transparent), 0 14px 30px -20px color-mix(in oklab, var(--tinta) 34%, transparent); }
+:root[data-theme="oscuro"] .w-card { box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); }
+a.w-card { transition: transform 160ms var(--ease-out); } a.w-card:active { transform: scale(0.98); }
+.w-chica { padding: 16px; }
+.w-eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--marca); }
+.w-titulo { margin: 0; font-size: 15px; font-weight: 600; color: var(--tinta-suave); }
+.w-seg { display: inline-flex; flex: none; padding: 4px; border-radius: 16px; background: var(--superficie-2); }
+.w-seg button { min-height: 36px; padding: 0 14px; border: 0; border-radius: 12px; background: transparent; color: var(--tinta-suave); font-size: 14px; font-weight: 600; cursor: pointer; transition: background-color 220ms var(--ease-out), color 220ms var(--ease-out), transform 120ms var(--ease-out); }
+.w-seg button:active { transform: scale(0.96); }
+.w-seg button[aria-selected="true"] { background: var(--superficie); color: var(--tinta); box-shadow: 0 1px 3px color-mix(in oklab, var(--tinta) 14%, transparent); }
+:root[data-theme="oscuro"] .w-seg button[aria-selected="true"] { background: var(--marca-suave); }
+.w-ag { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; animation: linea-in 360ms var(--ease-out) both; }
+.w-ag-fila { display: flex; align-items: center; gap: 12px; min-height: 58px; }
+.w-ag-fila.pasada { opacity: .5; }
+.w-ag-hora { width: 44px; flex: none; font-size: 14px; font-weight: 600; color: var(--tinta-suave); font-variant-numeric: tabular-nums; }
+.w-ag-barra { width: 3px; align-self: stretch; margin: 8px 0; border-radius: 3px; flex: none; }
+.w-chip { flex: none; padding: 3px 9px; border-radius: 999px; background: var(--marca); color: var(--sobre-marca, #fff); font-size: 12px; font-weight: 700; }
+.w-mini { flex: none; min-height: 36px; padding: 0 12px; border: 0; border-radius: 12px; background: var(--superficie-2); color: var(--tinta); font-size: 13px; font-weight: 600; cursor: pointer; transition: transform 120ms var(--ease-out); }
+.w-mini:active { transform: scale(0.96); }
+.w-setlist { display: flex; flex-direction: column; padding: 10px 14px; border-radius: 16px; background: var(--marca-suave); }
+.w-ahora { padding: 18px; border-radius: 26px; background: linear-gradient(140deg, color-mix(in oklab, var(--marca-suave) 70%, var(--superficie)) 0%, var(--superficie) 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 14px 30px -20px color-mix(in oklab, var(--tinta) 34%, transparent); }
+:root[data-theme="oscuro"] .w-ahora { background: linear-gradient(140deg, var(--marca-suave), var(--superficie)); box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); }
+.w-tarea { display: flex; align-items: center; gap: 8px; min-height: 56px; border-top: 1px solid var(--borde); list-style: none; }
+.w-tarea:first-child { border-top: 0; }
+.w-check { display: grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 999px; box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--marca) 45%, transparent); color: var(--sobre-marca, #fff); transition: background-color 220ms var(--ease-out), box-shadow 220ms var(--ease-out), transform 160ms var(--ease-out); }
+.w-check.on { background: var(--marca); box-shadow: none; }
+button:active > .w-check { transform: scale(0.9); }
+.w-check-mas { color: var(--tinta-suave); box-shadow: inset 0 0 0 2px var(--borde); }
+.w-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: stretch; }
+@media (min-width: 64rem) { .w-grid { gap: 14px; } }
+.w-ojo { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border: 0; border-radius: 999px; background: var(--marca-suave); color: var(--marca); cursor: pointer; transition: transform 120ms var(--ease-out); }
+.w-ojo:active { transform: scale(0.92); }
+.w-barra { height: 6px; border-radius: 6px; background: var(--track); overflow: hidden; }
+.w-barra span { display: block; height: 100%; border-radius: 6px; background: var(--sec-1); transition: width 700ms var(--ease-out); }
+.w-cuadros { display: flex; gap: 4px; }
+.w-cuadros i { flex: 1; height: 14px; border-radius: 5px; background: var(--track); }
+.w-cuadros i.on { background: var(--sec-1); }
+.w-cuadros i.tarde { background: color-mix(in oklab, var(--aviso-texto, #b45309) 55%, transparent); }
+.w-cuadros-hab i { height: 10px; border-radius: 4px; }
+.w-cuadros-hab i.hoy { box-shadow: inset 0 0 0 1.5px var(--tinta-suave); }
+.w-habito { display: grid; gap: 4px; width: 100%; min-height: 44px; padding: 4px 0; border: 0; background: transparent; color: var(--tinta); text-align: left; cursor: pointer; border-radius: 10px; transition: transform 120ms var(--ease-out); }
+.w-habito:active { transform: scale(0.98); }
+@media (max-width: 22rem) { .w-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 63.99rem) { .hoy-w-col { display: contents; } .hoy-w > .hoy-w-col > [data-o="1"] { order: 1; } .hoy-w > .hoy-w-col > [data-o="2"] { order: 2; } .hoy-w > .hoy-w-col > [data-o="3"] { order: 3; } .hoy-w > .hoy-w-col > [data-o="4"] { order: 4; } .hoy-w > .hoy-w-col > [data-o="5"] { order: 5; } .hoy-w > .hoy-w-col > [data-o="6"] { order: 6; } }
